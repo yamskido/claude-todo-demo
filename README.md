@@ -6,7 +6,8 @@ Coins that keep their vow. Vowik is being built on Ink (chain ID 57073) so a coi
 
 - `index.html`: landing page
 - `proof.html`, `proof.js`: reads an address's balance from Ink's public RPC and its recent incoming ETH from the Ink explorer
-- `style.css`, `mark.svg`: styling and icon
+- `style.css`, `mark.svg`: styling and browser icon
+- `logo/`: Vowik logo files (`-on-dark` versions are for dark backgrounds)
 
 There is no build step, API key or server. To run it: `python3 -m http.server 8000`, then open http://localhost:8000.
 

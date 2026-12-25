@@ -5,8 +5,7 @@ a{color:var(--pen)}
 :focus-visible{outline:3px solid var(--pen);outline-offset:3px}
 .wrap{max-width:68rem;margin:0 auto;padding:0 1.25rem}
 header .wrap{display:flex;justify-content:space-between;align-items:center;padding-block:1.25rem}
-.logo{display:flex;align-items:center;gap:.6rem;font-size:1.4rem;font-weight:700;color:var(--ink);text-decoration:none;letter-spacing:-.02em}
-.logo svg{width:2rem;height:2rem}
+.logo img{display:block;height:2.5rem;width:auto}
 nav{display:flex;gap:1.25rem}
 nav a{color:var(--ink)}
 h1,h2,h3{line-height:1.12;letter-spacing:-.025em;text-wrap:balance;margin:0}
@@ -45,4 +44,4 @@ table{width:100%;border-collapse:collapse;margin-top:1rem;font-variant-numeric:t
 th,td{text-align:left;padding:.65rem 1rem .65rem 0;border-top:1px solid var(--line);white-space:nowrap}
 th{border:0;color:var(--soft);font-weight:600}
 .pays{margin-top:2rem}
-@media(max-width:44rem){.split{grid-template-columns:1fr;gap:1.5rem}.sign{flex-direction:column}dl{grid-template-columns:1fr;gap:.1rem}dd{margin-bottom:.8rem}}
+@media(max-width:44rem){.logo img{height:2rem}.split{grid-template-columns:1fr;gap:1.5rem}.sign{flex-direction:column}dl{grid-template-columns:1fr;gap:.1rem}dd{margin-bottom:.8rem}}
