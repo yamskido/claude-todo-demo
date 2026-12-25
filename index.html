@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vowik: coins that keep their vow</title>
+<meta name="description" content="Lock a coin's creator fees to a good cause on Ink, with public proof of every payment.">
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap">
+<a class="logo" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 7l9 15L27 5" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 28h22" stroke="#2a3df0" stroke-width="3" stroke-linecap="round"/></svg>Vowik</a>
+<nav aria-label="Main"><a href="index.html#how">How it works</a><a href="proof.html">Proof</a></nav>
+</div></header>
+<main>
+<div class="wrap hero">
+<h1>Coins that keep their vow.</h1>
+<p class="lead">Vowik is being built on Ink so a coin can lock its creator fees to a good cause, and anyone can check that the money arrived. Start with any wallet or contract.</p>
+<form action="proof.html" method="get" id="check">
+<label for="address">Address on Ink</label>
+<div class="sign"><input id="address" name="address" placeholder="0x…" autocomplete="off" autocapitalize="off" spellcheck="false" required><button>Check address</button></div>
+<p class="note">Reads public data only. You never connect a wallet.</p>
+</form>
+</div>
+<section class="sheet" id="how"><div class="wrap split">
+<h2>How a vow will work</h2>
+<ol class="steps">
+<li><h3>Pick a cause</h3><p>Choose from causes that agreed to be listed and published their own wallet.</p></li>
+<li><h3>Lock the share</h3><p>The coin's creator fees go to a contract that can only forward them to the addresses you set. Nobody can change it later, including us.</p></li>
+<li><h3>Let it pay</h3><p>Payouts run on a schedule. Anyone can also trigger one, and the money still goes to the same place.</p></li>
+<li><h3>See the receipt</h3><p>Every payment is public, and each cause posts what it did with the money.</p></li>
+</ol>
+</div></section>
+<section><div class="wrap split">
+<h2>What works today</h2>
+<ul class="plain">
+<li><h3>Address and payment checker <span class="status live">Available</span></h3><p>See an address's ETH balance and the recent ETH payments it received on Ink.</p></li>
+<li><h3>Locked giving <span class="status next">In development</span></h3><p>The contract will go to testnet first. No Vowik contract is live yet.</p></li>
+<li><h3>Causes and receipts <span class="status next">Planned</span></h3><p>No cause has been listed yet. We will name one only with its permission.</p></li>
+</ul>
+<p class="note">Vowik has no token. Any coin using the name is not ours.</p>
+</div></section>
+</main>
+<footer><div class="wrap">Vowik is an independent project in development. It is not run or endorsed by Ink or Kraken. New coins can lose all their value. Nothing here is financial advice.</div></footer>
+</body>
+</html>

@@ -1,1 +1,15 @@
-# claude-todo-demo
+# Vowik
+
+Coins that keep their vow. Vowik is being built on Ink (chain ID 57073) so a coin can lock its creator fees to a good cause, with public proof of each payment.
+
+## What is here
+
+- `index.html`: landing page
+- `proof.html`, `proof.js`: reads an address's balance from Ink's public RPC and its recent incoming ETH from the Ink explorer
+- `style.css`, `mark.svg`: styling and icon
+
+There is no build step, API key or server. To run it: `python3 -m http.server 8000`, then open http://localhost:8000.
+
+## Not built yet
+
+The locked-giving contract, listed causes, receipts and trading. The site says so.

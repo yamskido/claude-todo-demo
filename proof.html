@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vowik Proof: check an Ink address</title>
+<meta name="description" content="See what an address on Ink holds and the ETH it recently received.">
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap">
+<a class="logo" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 7l9 15L27 5" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 28h22" stroke="#2a3df0" stroke-width="3" stroke-linecap="round"/></svg>Vowik</a>
+<nav aria-label="Main"><a href="index.html#how">How it works</a><a href="proof.html">Proof</a></nav>
+</div></header>
+<main>
+<div class="wrap hero">
+<h1>Check who got paid.</h1>
+<p class="lead">Paste a wallet or contract to see what it holds and the ETH it recently received on Ink.</p>
+<form action="proof.html" method="get" id="check">
+<label for="address">Address on Ink</label>
+<div class="sign"><input id="address" name="address" placeholder="0x…" autocomplete="off" autocapitalize="off" spellcheck="false" required><button>Check address</button></div>
+<p class="note">Reads public data only. You never connect a wallet.</p>
+</form>
+<div id="result" aria-live="polite"></div>
+</div>
+</main>
+<footer><div class="wrap">Vowik is an independent project in development. It is not run or endorsed by Ink or Kraken. New coins can lose all their value. Nothing here is financial advice.</div></footer>
+<script src="proof.js"></script>
+</body>
+</html>
