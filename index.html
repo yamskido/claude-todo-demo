@@ -1,47 +1,104 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Vowik: coins that keep their vow</title>
+<title>Vowik</title>
+<meta name="claude:search" content="Preview website for Vowik, a project being built on Ink where a coin locks its creator fees to a good cause. Visitors write and sign a sample vow, watch how trading fees split, and check an address. Navy and blue, with an animated fountain pen and a glass navigation bar.">
 <meta name="description" content="Lock a coin's creator fees to a good cause on Ink, with public proof of every payment.">
 <link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><div class="wrap">
-<a class="logo" href="index.html"><img src="logo/logo.svg" alt="Vowik" width="134" height="40"></a>
-<nav aria-label="Main"><a href="index.html#how">How it works</a><a href="proof.html">Proof</a></nav>
-</div></header>
-<main>
-<div class="wrap hero">
+<header id="home" class="hero">
+<svg class="back" viewBox="0 0 100 100" aria-hidden="true"><path d="M8 12H34L47 47V90C28 71 14 43 8 12Z"/><path d="M92 12H66L53 47V90C72 71 86 43 92 12Z"/></svg>
+<div class="wrap top"><a href="#home"><img src="logo/logo-on-dark.svg" alt="Vowik" width="136" height="36"></a><span>Preview</span></div>
+<div class="wrap heroin">
+<div class="say">
 <h1>Coins that keep their vow.</h1>
-<p class="lead">Vowik is being built on Ink so a coin can lock its creator fees to a good cause, and anyone can check that the money arrived. Start with any wallet or contract.</p>
-<form action="proof.html" method="get" id="check">
-<label for="address">Address on Ink</label>
-<div class="sign"><input id="address" name="address" placeholder="0x…" autocomplete="off" autocapitalize="off" spellcheck="false" required><button>Check address</button></div>
-<p class="note">Reads public data only. You never connect a wallet.</p>
+<p>We're building a way to lock a coin's creator fees to a good cause on Ink. Once signed, nobody can take it back, and anyone can check it paid.</p>
+<div class="acts"><a class="btn light" href="#vow">Make a vow</a><a class="btn ghost" href="#proof">Check an address</a></div>
+</div>
+<svg class="pen" id="pen" viewBox="0 -110 720 400" role="img" aria-label="A pen signing the word vow">
+<path id="ink" d="M30 120C50 70 78 70 86 120C92 160 96 206 112 206C136 205 162 130 158 92C156 72 140 80 150 98C164 122 200 114 232 104C196 92 176 130 180 166C184 208 232 212 254 176C272 142 262 104 232 104C250 128 290 122 318 104C310 150 314 206 346 206C378 204 392 150 394 110C390 160 396 208 428 206C464 200 482 130 474 90C468 68 450 82 464 100C484 126 540 112 580 84"/>
+<path id="under" d="M60 262C200 236 420 234 610 250"/>
+<g id="nib"><g transform="rotate(24) scale(1.75) translate(-50 -90)"><path class="l" d="M8 12H34L47 47V90C28 71 14 43 8 12Z"/><path class="r" d="M92 12H66L53 47V90C72 71 86 43 92 12Z"/></g></g>
+</svg>
+</div>
+</header>
+<main>
+<section id="vow" class="paper">
+<div class="wrap two">
+<div>
+<h2>Write a vow, then try to change it</h2>
+<p class="sub">This is how launching will feel. Nothing here is created on Ink.</p>
+<form id="maker">
+<fieldset id="fields">
+<legend class="sr">Your vow</legend>
+<div class="pair"><div><label for="coin">Coin name</label><input id="coin" maxlength="18" value="Lantern" autocomplete="off"></div>
+<div><label for="tick">Ticker</label><input id="tick" maxlength="8" value="LNTRN" autocomplete="off"></div></div>
+<label for="cause">Cause (examples)</label>
+<select id="cause"><option>School books</option><option>Clean water</option><option>Animal rescue</option><option>Tree planting</option></select>
+<div class="lab" id="sharelab">Share of creator fees</div>
+<div class="seg" role="radiogroup" aria-labelledby="sharelab"><label><input type="radio" name="share" value="50"><span>Half</span></label><label><input type="radio" name="share" value="80" checked><span>80%</span></label><label><input type="radio" name="share" value="100"><span>All of it</span></label></div>
+</fieldset>
+<button class="btn blue" id="sign">Sign the vow</button>
 </form>
 </div>
-<section class="sheet" id="how"><div class="wrap split">
-<h2>How a vow will work</h2>
-<ol class="steps">
-<li><h3>Pick a cause</h3><p>Choose from causes that agreed to be listed and published their own wallet.</p></li>
-<li><h3>Lock the share</h3><p>The coin's creator fees go to a contract that can only forward them to the addresses you set. Nobody can change it later, including us.</p></li>
-<li><h3>Let it pay</h3><p>Payouts run on a schedule. Anyone can also trigger one, and the money still goes to the same place.</p></li>
-<li><h3>See the receipt</h3><p>Every payment is public, and each cause posts what it did with the money.</p></li>
-</ol>
-</div></section>
-<section><div class="wrap split">
-<h2>What works today</h2>
-<ul class="plain">
-<li><h3>Address and payment checker <span class="status live">Available</span></h3><p>See an address's ETH balance and the recent ETH payments it received on Ink.</p></li>
-<li><h3>Locked giving <span class="status next">In development</span></h3><p>The contract will go to testnet first. No Vowik contract is live yet.</p></li>
-<li><h3>Causes and receipts <span class="status next">Planned</span></h3><p>No cause has been listed yet. We will name one only with its permission.</p></li>
-</ul>
-<p class="note">Vowik has no token. Any coin using the name is not ours.</p>
-</div></section>
+<article class="deed" id="deed" aria-live="polite">
+<img src="logo/mark.svg" alt="" width="44" height="44">
+<p class="oath"><b id="dshare">80%</b> of the creator fees from <b id="dcoin">Lantern (LNTRN)</b> will go to <b id="dcause">School books</b>, for good.</p>
+<div class="line"><svg viewBox="10 60 590 160" aria-hidden="true"><path id="sig" pathLength="1" d="M30 120C50 70 78 70 86 120C92 160 96 206 112 206C136 205 162 130 158 92C156 72 140 80 150 98C164 122 200 114 232 104C196 92 176 130 180 166C184 208 232 212 254 176C272 142 262 104 232 104C250 128 290 122 318 104C310 150 314 206 346 206C378 204 392 150 394 110C390 160 396 208 428 206C464 200 482 130 474 90C468 68 450 82 464 100C484 126 540 112 580 84"/></svg></div>
+<p class="state" id="state">Not signed yet. You can still change it.</p>
+<div class="seal" aria-hidden="true"><svg viewBox="0 0 100 100"><path class="l" d="M8 12H34L47 47V90C28 71 14 43 8 12Z"/><path class="r" d="M92 12H66L53 47V90C72 71 86 43 92 12Z"/></svg></div>
+</article>
+</div>
+</section>
+
+<section id="money" class="blue">
+<div class="wrap">
+<h2>Every trade pays the cause</h2>
+<div class="figs"><div><strong id="toCause">$800</strong><span id="causeName">to School books</span></div><div><strong id="toYou">$200</strong><span>to the coin's creator</span></div></div>
+<svg id="flow" height="250" role="img" aria-label="Creator fees split between the cause and the creator"></svg>
+<div class="vol"><label for="volume">If people trade <output id="volOut" for="volume">$100,000</output></label><input id="volume" type="range" min="10000" max="1000000" step="10000" value="100000"></div>
+<p class="small">Example only, using a 1% creator fee. The real rate depends on the launchpad.</p>
+</div>
+</section>
+
+<section id="proof" class="paper">
+<div class="wrap two">
+<div>
+<h2>Don't trust the coin. Check it.</h2>
+<p class="sub">Paste any wallet or contract on Ink to see what it holds and the ETH it recently received. You never connect a wallet.</p>
+<form id="check"><label for="address">Address on Ink</label><input id="address" name="address" placeholder="0x…" autocomplete="off" autocapitalize="off" spellcheck="false" required><button class="btn blue">Check address</button></form>
+</div>
+<div id="result" aria-live="polite">
+<div class="card"><h3>What a proof will look like</h3><p class="sub">Lantern has paid <b>1 ETH</b> to School books.</p>
+<div class="bars" id="bars"></div><p class="small">Sample data. The locked-giving check starts when our contract is live.</p></div>
+</div>
+</div>
+</section>
 </main>
-<footer><div class="wrap">Vowik is an independent project in development. It is not run or endorsed by Ink or Kraken. New coins can lose all their value. Nothing here is financial advice.</div></footer>
+
+<footer class="end">
+<div class="wrap">
+<h2>What works today</h2>
+<ul>
+<li><h3>Address checker</h3><b>Ready for testing</b><p>Reads balances and recent ETH payments straight from Ink.</p></li>
+<li><h3>Locked giving</h3><b>Next</b><p>A contract that can only forward fees to the addresses in the vow. It goes to testnet first.</p></li>
+<li><h3>Causes and receipts</h3><b>Planned</b><p>Causes are listed only with their permission, and post what they did with the money.</p></li>
+</ul>
+<p class="legal">Vowik has no token, so any coin using the name is not ours. Vowik is independent and not run or endorsed by Ink or Kraken. New coins can lose all their value. This is not financial advice.</p>
+</div>
+</footer>
+
+<nav class="dock" id="dock" aria-label="Main"><i id="pill"></i>
+<a href="#home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</a>
+<a href="#vow"><svg viewBox="0 0 24 24"><path d="M12 21L5 10l3-6h8l3 6zM12 21v-9"/><circle cx="12" cy="10.500" r="1.500"/></svg>Vow</a>
+<a href="#money"><svg viewBox="0 0 24 24"><path d="M3 12h6c5 0 4-7 12-7M9 12c5 0 4 7 12 7"/></svg>Money</a>
+<a href="#proof"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11l2.200 2.200L14 9.500M16 16l5 5"/></svg>Proof</a>
+</nav>
+<script src="app.js"></script>
+<script src="proof.js"></script>
 </body>
 </html>

@@ -1,3 +1,4 @@
+{
 const RPC = 'https://rpc-gel.inkonchain.com';
 const EXPLORER = 'https://explorer.inkonchain.com';
 const CHAIN_ID = 57073;
@@ -130,8 +131,9 @@ async function check(address) {
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   const address = input.value.trim();
-  history.replaceState(null, '', `?address=${encodeURIComponent(address)}`);
+  try { history.replaceState(null, '', `?address=${encodeURIComponent(address)}#proof`); } catch { /* embedded previews refuse this */ }
   check(address);
 });
 const initial = new URLSearchParams(location.search).get('address');
 if (initial) { input.value = initial.trim(); check(input.value); }
+}
