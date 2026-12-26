@@ -117,7 +117,7 @@ async function check(address) {
     addressCell.append(link(`address/${address}`, address));
     list.append(el('dt', 'Address'), addressCell, el('dt', 'Holds'), el('dd', eth(balance)),
       el('dt', 'Read at block'), el('dd', Number(block).toLocaleString('en')));
-    facts.append(list, message('Locked giving: not checked. Vowik contracts are not live yet, so this page cannot confirm that any coin is locked to a cause.'));
+    facts.append(list, message('Locked giving: not checked. Solenn contracts are not live yet, so this page cannot confirm that any coin is locked to a cause.'));
     output.push(facts);
   } else {
     output.push(message('Could not read the balance from Ink. Try again in a minute.'));
