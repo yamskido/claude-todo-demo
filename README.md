@@ -4,7 +4,7 @@ Coins that keep their vow. Vowik is being built on Ink (chain ID 57073) so a coi
 
 ## What is here
 
-- `index.html`, `app.js`: the site, its animations and the sample vow (nothing is created on Ink)
+- `index.html`, `app.js`: seven pages (one per `#name`: home, vow, money, proof, causes, token, guide), its animations and the sample vow (nothing is created on Ink)
 - `proof.js`: the address checker, which reads an address's balance from Ink's public RPC and its recent incoming ETH from the Ink explorer
 - `style.css`, `mark.svg`: styling and browser icon
 - `fonts/`: Figtree, under the SIL Open Font License

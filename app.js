@@ -9,7 +9,9 @@ const shape = (tag, attrs, parent) => {
   return node;
 };
 
-// Hero: the pen writes the word, then underlines it.
+// Hero: the pen writes the word, then underlines it. Runs the first time home is shown,
+// because browsers cannot measure a path on a hidden page.
+const writeHero = () => {
 const strokes = [[$('ink'), 2600], [$('under'), 650]];
 const placeNib = (path, at) => {
   const p = path.getPointAtLength(at);
@@ -36,6 +38,7 @@ else {
   };
   requestAnimationFrame(write);
 }
+};
 
 // Shared state: the vow form also drives the money section.
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
@@ -134,21 +137,76 @@ const barWatch = new IntersectionObserver(([entry]) => {
 }, { threshold: .3 });
 barWatch.observe($('result'));
 
-// Dock: the lit pane slides to the section in view.
-const links = [...$('dock').querySelectorAll('a')];
-const light = (id) => {
-  const link = links.find((a) => a.hash === `#${id}`);
-  if (!link) return;
-  links.forEach((a) => a.removeAttribute('aria-current'));
-  link.setAttribute('aria-current', 'true');
-  $('pill').style.width = `${link.offsetWidth}px`;
-  $('pill').style.transform = `translateX(${link.offsetLeft}px)`;
+// Pages: one per #name. The logo halves close over the old page and open on the new one.
+const views = [...document.querySelectorAll('.view')];
+const names = { home: 'Vowik', vow: 'Make a vow', money: 'Where the money goes', proof: 'Check an address', causes: 'Causes', token: 'Token: launching soon', guide: 'How Vowik works' };
+const dock = $('dock'), more = $('more'), sheet = $('sheet'), cut = $('cut');
+const closeSheet = () => { sheet.hidden = true; more.setAttribute('aria-expanded', 'false'); };
+let here = null, busy = false, heroDone = false;
+
+const light = () => {
+  const lit = [...dock.children].find((node) => node.hash === `#${here}`) || more;
+  [...dock.children].forEach((node) => node.toggleAttribute('data-lit', node === lit));
+  document.querySelectorAll('#dock a, .end a').forEach((a) => {
+    if (a.hash === `#${here}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+  $('pill').style.width = `${lit.offsetWidth}px`;
+  $('pill').style.transform = `translateX(${lit.offsetLeft}px)`;
 };
-let here = 'home';
-const spy = new IntersectionObserver((entries) => {
-  entries.forEach((entry) => { if (entry.isIntersecting) light(here = entry.target.id); });
-}, { rootMargin: '-45% 0px -54% 0px' });
-links.forEach((a) => spy.observe(document.querySelector(a.hash)));
-const dockSize = new ResizeObserver(() => light(here));
-dockSize.observe($('dock'));
+const wanted = () => {
+  const name = location.hash.slice(1);
+  if (Object.hasOwn(names, name)) return name;
+  return new URLSearchParams(location.search).has('address') ? 'proof' : 'home';
+};
+const show = (name, focus) => {
+  const view = views.find((v) => v.dataset.view === name);
+  views.forEach((v) => v.classList.toggle('on', v === view));
+  document.documentElement.dataset.tone = view.dataset.tone;
+  document.title = name === 'home' ? names.home : `${names[name]} | Vowik`;
+  scrollTo(0, 0);
+  if (focus) {
+    const title = view.querySelector('h1');
+    title.tabIndex = -1;
+    title.focus({ preventScroll: true });
+  }
+  if (name === 'home' && !heroDone) { heroDone = true; writeHero(); }
+};
+const slide = (closing) => Promise.all([...cut.children].map((half, i) => {
+  const away = `translateX(${i ? 101 : -101}%)`;
+  return half.animate({ transform: closing ? [away, 'none'] : ['none', away] },
+    { duration: closing ? 340 : 420, easing: closing ? 'cubic-bezier(.6,0,.3,1)' : 'cubic-bezier(.6,0,.2,1)', fill: 'forwards' }).finished;
+}));
+const go = async () => {
+  closeSheet();
+  if (busy || wanted() === here) return;
+  here = wanted();
+  light();
+  if (still) return show(here, true);
+  busy = true;
+  cut.style.visibility = 'visible';
+  await slide(true);
+  // Someone may have tapped again while the halves were closing.
+  here = wanted();
+  light();
+  show(here, true);
+  await new Promise((done) => setTimeout(done, 90));
+  await slide(false);
+  cut.style.visibility = 'hidden';
+  busy = false;
+  go();
+};
+history.scrollRestoration = 'manual';
+addEventListener('hashchange', go);
+here = wanted();
+show(here, false);
+
+more.addEventListener('click', () => {
+  sheet.hidden = !sheet.hidden;
+  more.setAttribute('aria-expanded', String(!sheet.hidden));
+});
+document.addEventListener('click', (event) => { if (!dock.contains(event.target)) closeSheet(); });
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !sheet.hidden) { closeSheet(); more.focus(); } });
+sheet.addEventListener('click', closeSheet);
+const dockSize = new ResizeObserver(light);
+dockSize.observe(dock);
 }
