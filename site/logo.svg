@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Inqavo">
+  <rect width="1024" height="1024" fill="#0B1026"/>
+  <g transform="translate(486 486)">
+    <circle r="232" fill="none" stroke="#F6F3EC" stroke-width="100"/>
+    <path transform="rotate(-45)" d="M0 92L74.4 252.5A82 82 0 1 1 -74.4 252.5Z" fill="#FF5A36" stroke="#0B1026" stroke-width="60" stroke-linejoin="round" paint-order="stroke"/>
+  </g>
+</svg>

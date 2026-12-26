@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Inqavo welcome site</title>
+<meta name="claude:search" content="Welcome site preview for Inqavo, a project that checks payments before signing and tracks token creators' promises on Ink. Visitors try a sample payment check and read a sample promise record. Midnight blue, paper white and orange, with an animated letter Q whose tail is an ink drop. A crypto landing page.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Inqavo compares a payment with what you agreed to before you sign, and tracks the promises token creators make on Ink.">
+<meta name="theme-color" content="#0B1026">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:"Instrument Sans";src:url(instrument-sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{color-scheme:light;--ink:#0B1026;--paper:#F6F3EC;--seal:#FF5A36;--soft:#B9BED0;--mute:#555B70;--line:#D3CFC4;--gut:max(5vw,20px)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--ink);color:var(--ink);font:17px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none}
+h1,h2{font-weight:600;letter-spacing:-.035em;line-height:1.05;text-wrap:balance}
+h1{font-size:clamp(44px,6.4vw,84px)}h2{font-size:clamp(32px,4vw,50px)}
+h3{font-size:19px;font-weight:600;letter-spacing:-.01em}
+a{color:inherit}:focus-visible{outline:3px solid var(--seal);outline-offset:3px;border-radius:4px}
+.in{max-width:1240px;margin:auto}
+section,footer{padding:clamp(64px,8vw,112px) var(--gut)}
+.lead{font-size:clamp(17px,1.5vw,20px);max-width:34em;text-wrap:pretty}
+.btn{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:25px;background:var(--seal);color:var(--ink);font-weight:600;text-decoration:none;transition:background .2s}
+.btn:hover{background:#FF7657}
+
+/* hero */
+.hero{background:var(--ink);color:var(--paper);padding:0 var(--gut);min-height:min(100svh,860px);display:flex;flex-direction:column;overflow:clip}
+header{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:22px 0;width:100%;position:relative;z-index:1}
+.logo{display:flex;align-items:center;gap:10px;font-size:23px;font-weight:600;letter-spacing:-.03em;text-decoration:none;min-height:44px}
+.logo svg{width:36px;height:36px}
+nav{display:flex;gap:30px}nav a{color:var(--soft);text-decoration:none;font-size:16px;padding:10px 0;transition:color .2s}nav a:hover{color:var(--paper)}
+.open{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:32px;width:100%;padding-bottom:40px}
+.open .lead{color:var(--soft);margin:26px 0 34px;max-width:23em}
+.art{width:min(116%,660px);justify-self:center;overflow:visible;display:block}
+.ring{stroke-dasharray:1;stroke-dashoffset:0;animation:draw 1.3s cubic-bezier(.6,0,.2,1) both}
+.fall{animation:fall .75s 1.05s cubic-bezier(.3,0,.2,1.25) both}
+.rip{transform-origin:192px 192px;opacity:0;animation:rip 7s 1.8s cubic-bezier(.2,.6,.3,1) infinite}
+.rip+.rip{animation-delay:3s}.rip+.rip+.rip{animation-delay:4.2s}
+@keyframes draw{from{stroke-dashoffset:1}}
+@keyframes fall{from{transform:translateY(-150px) scale(.2);opacity:0}}
+@keyframes rip{0%{transform:scale(.25);opacity:0}12%{opacity:.55}75%,100%{transform:scale(1);opacity:0}}
+
+/* payment check */
+.check{background:var(--paper)}
+.head{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px 64px;align-items:end;margin-bottom:44px}
+.check .lead,.limits .lead{color:var(--mute)}
+.pick{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+.pick button{font:inherit;font-size:16px;font-weight:500;min-height:46px;padding:0 20px;border-radius:23px;border:1.5px solid var(--ink);background:none;color:var(--ink);cursor:pointer;transition:background .2s,color .2s}
+.pick button:hover{background:#E9E5DA}.pick button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.slip{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.86fr);border-radius:20px;overflow:hidden;background:#fff}
+.slip>div{padding:clamp(24px,2.6vw,36px)}
+.slip>div+div{border-left:1px solid var(--line)}
+dl{margin-top:22px;display:grid;gap:20px}dt{font-size:14px;color:var(--mute)}dd{font-size:18px;font-weight:500}
+dd.addr{line-height:1.35;row-gap:6px;font-variant-numeric:tabular-nums;display:flex;flex-wrap:wrap;column-gap:9px}
+mark{background:var(--seal);color:var(--ink);border-radius:4px;padding:0 3px;margin:0 -3px;line-height:1.35}
+.slip .out{background:var(--ink);color:var(--paper);display:flex;flex-direction:column;justify-content:space-between;gap:26px;border:0}
+.out svg{width:104px;height:104px;margin-left:-6px;overflow:visible}
+.out strong{display:block;font-size:27px;line-height:1.12;letter-spacing:-.025em;font-weight:600;margin-bottom:10px}
+.out p{color:var(--soft);font-size:16px}
+.out .d{transition:transform .5s cubic-bezier(.3,0,.2,1.3)}.out.bad .d{transform:translateY(125px)}
+.note{font-size:14px;margin-top:16px;color:var(--mute)}
+
+/* promises */
+.prom{background:var(--seal)}
+.prom .in{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:44px 72px;align-items:center}
+.prom .lead{margin-top:22px}.prom .note{color:var(--ink)}
+.rec{background:var(--paper);border-radius:20px;padding:clamp(24px,3vw,40px)}
+.rec>div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;padding-bottom:20px;border-bottom:2px solid var(--ink)}
+.rec>div b{font-size:25px;letter-spacing:-.025em;font-weight:600}.rec>div span{color:var(--mute);font-size:15px}
+.rec li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 20px;padding:20px 0;border-bottom:1px solid var(--line)}
+.rec li:last-child{border:0;padding-bottom:0}.rec li p{font-size:16px;color:var(--mute);grid-column:1/-1}
+.st{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:16px}.st svg{width:18px;height:18px}
+.bar{grid-column:1/-1;height:8px;border-radius:4px;background:#DDD8CB;margin:8px 0 4px;overflow:hidden}.bar i{display:block;height:100%;width:36%;border-radius:4px;background:var(--ink)}
+
+/* limits */
+.limits{background:var(--paper)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 64px}
+.two h3{padding-bottom:14px;border-bottom:2px solid var(--ink)}
+.two li{padding:16px 0;border-bottom:1px solid var(--line)}
+footer{background:var(--ink);color:var(--paper)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px;margin:48px 0 72px}
+.steps li{border-top:2px solid #3A4160;padding-top:18px}.steps li:first-child{border-color:var(--seal)}
+.steps p{color:var(--soft);margin-top:6px;font-size:16px}.steps span{font-size:15px;color:var(--soft)}
+.end{display:flex;flex-wrap:wrap;gap:16px 32px;justify-content:space-between;align-items:center}.end p{color:var(--soft);font-size:15px}
+
+@media(max-width:940px){.hero{min-height:min(100svh,620px)}.slip{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.slip .out{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start}.prom .in,.head{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){nav{display:none}.hero{min-height:0}.open{grid-template-columns:minmax(0,1fr);padding:20px 0 56px;gap:36px}.art{width:min(86%,340px);order:-1}.slip,.two,.steps{grid-template-columns:minmax(0,1fr)}.slip>div+div{border-left:0;border-top:1px solid var(--line)}.two{gap:44px}.steps{gap:28px}.out svg{width:76px;height:76px;flex:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<path id="drop" d="M0 92L74.4 252.5A82 82 0 1 1 -74.4 252.5Z"/>
+<symbol id="q" viewBox="-300 -300 640 640"><circle r="232" fill="none" stroke="#F6F3EC" stroke-width="100"/><g transform="rotate(-45)"><use href="#drop" fill="#FF5A36" stroke="#0B1026" stroke-width="60" stroke-linejoin="round" paint-order="stroke"/></g></symbol>
+</defs></svg>
+
+<div class="hero">
+  <header class="in">
+    <a class="logo" href="#top" id="top"><svg aria-hidden="true"><use href="#q"/></svg>Inqavo</a>
+    <nav aria-label="Main"><a href="#check">Payment check</a><a href="#promises">Creator promises</a><a href="#limits">Limits</a></nav>
+  </header>
+  <main class="in open">
+    <div>
+      <h1>Proof before you sign.</h1>
+      <p class="lead">Inqavo compares a payment with what you agreed to, and tracks whether token creators keep their promises. Built for Ink.</p>
+      <a class="btn" href="#check">Try a sample check</a>
+    </div>
+    <svg class="art" viewBox="-310 -310 700 700" role="img" aria-label="The Inqavo mark: a letter Q completed by a falling drop of ink">
+      <g fill="none" stroke="#FF5A36" stroke-width="3"><circle class="rip" cx="192" cy="192" r="420"/><circle class="rip" cx="192" cy="192" r="420"/><circle class="rip" cx="192" cy="192" r="420"/></g>
+      <circle class="ring" r="232" pathLength="1" transform="rotate(45)" fill="none" stroke="#F6F3EC" stroke-width="100"/>
+      <g transform="rotate(-45)"><g class="fall"><use href="#drop" fill="#FF5A36" stroke="#0B1026" stroke-width="60" stroke-linejoin="round" paint-order="stroke"/></g></g>
+    </svg>
+  </main>
+</div>
+
+<section class="check" id="check"><div class="in">
+  <div class="head"><h2>See what you’re really signing</h2><p class="lead">A scam address can share its first and last characters with the real one. Pick a case and watch the check catch it.</p></div>
+  <div class="pick" role="group" aria-label="Choose a sample case">
+    <button id="c0" aria-pressed="false">Matching payment</button><button id="c1" aria-pressed="true">Swapped address</button><button id="c2" aria-pressed="false">Changed amount</button>
+  </div>
+  <div class="slip">
+    <div><h3>What you agreed to</h3><dl><div><dt>Pay to</dt><dd class="addr" id="a0"></dd></div><div><dt>Amount</dt><dd>0.25 ETH</dd></div><div><dt>Network</dt><dd>Ink</dd></div></dl></div>
+    <div><h3>What the wallet will sign</h3><dl><div><dt>Pay to</dt><dd class="addr" id="a1"></dd></div><div><dt>Amount</dt><dd id="amt"></dd></div><div><dt>Network</dt><dd>Ink</dd></div></dl></div>
+    <div class="out" id="out"><svg viewBox="-300 -300 640 640" aria-hidden="true"><circle r="232" fill="none" stroke="#F6F3EC" stroke-width="100"/><g transform="rotate(-45)"><g class="d"><use href="#drop" fill="#FF5A36" stroke="#0B1026" stroke-width="60" stroke-linejoin="round" paint-order="stroke"/></g></g></svg>
+      <div aria-live="polite"><strong id="v"></strong><p id="w"></p></div></div>
+  </div>
+  <p class="note">Sample data. This demo runs in your browser and never connects a wallet.</p>
+</div></section>
+
+<section class="prom" id="promises"><div class="in">
+  <div><h2>Promises, checked in public</h2><p class="lead">A creator writes down what they’ll do. Inqavo compares it with what happened on the blockchain, and anyone can read the result.</p></div>
+  <div><div class="rec">
+    <div><b>Harbor token</b><span>Three promises on record</span></div>
+    <ul>
+      <li><h3>Creator holds 2% or less</h3><span class="st"><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="#0B1026"/><path d="M5 9.3l2.8 2.8L13 6.6" fill="none" stroke="#F6F3EC" stroke-width="2"/></svg>Kept</span><p>The creator’s wallet holds 1.4% of supply.</p></li>
+      <li><h3>Liquidity locked for 180 days</h3><span class="st"><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="none" stroke="#0B1026" stroke-width="2"/><path d="M9 1a8 8 0 0 1 0 16z" fill="#0B1026"/></svg>Pending</span><div class="bar"><i></i></div><p>Day 64 of 180. Still locked.</p></li>
+      <li><h3>10% of fees burned each week</h3><span class="st"><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="#FF5A36"/><path d="M5.8 5.8l6.4 6.4M12.2 5.8l-6.4 6.4" stroke="#0B1026" stroke-width="2"/></svg>Broken</span><p>No burn was found for week nine.</p></li>
+    </ul></div>
+    <p class="note">Harbor is a made-up token, shown as an example.</p></div>
+</div></section>
+
+<section class="limits" id="limits"><div class="in">
+  <div class="head"><h2>Clear about the limits</h2><p class="lead">A check is evidence. The decision to sign or buy is always yours.</p></div>
+  <div class="two">
+    <div><h3>What a check is built to show</h3><ul><li>Whether the address and amount match your order</li><li>Whether a recorded promise matches public blockchain data</li><li>Which transaction the result came from</li></ul></div>
+    <div><h3>What it can’t tell you</h3><ul><li>Whether a token is safe or will hold its value</li><li>Who is behind a wallet</li><li>What a creator will do next</li></ul></div>
+  </div>
+</div></section>
+
+<footer><div class="in">
+  <h2>Where Inqavo is today</h2>
+  <ol class="steps">
+    <li><span>Now</span><h3>Welcome site preview</h3><p>Sample checks that show how the product will work.</p></li>
+    <li><span>Next</span><h3>Ink token lookup</h3><p>Paste a token address to see its owner, supply, top holders and liquidity.</p></li>
+    <li><span>After that</span><h3>Live promises and payments</h3><p>Creators record promises, and you check real payments before signing.</p></li>
+  </ol>
+  <div class="end"><a class="logo" href="#top"><svg aria-hidden="true"><use href="#q"/></svg>Inqavo</a><p>An independent project. Not affiliated with Ink or Kraken.</p></div>
+</div></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const good='0x4f1C A92b 7D03 e86B 51aF 29C4 d07E 3b96 F8a2 6E15'.split(' ');
+const fake='0x4f1C 03Be 9a71 D4c5 E20f 86Ab 17d9 5F3C 0b48 6E15'.split(' ');
+const cases=[
+  {to:good,amt:'0.25 ETH',v:'Everything matches',w:'The address and amount are the same as your order.'},
+  {to:fake,amt:'0.25 ETH',v:'Stop. The address is different.',w:'The start and end look right, but the middle has changed.'},
+  {to:good,amt:'2.50 ETH',v:'Stop. The amount is different.',w:'The wallet would send ten times what you agreed to.'}];
+const put=(el,parts,ref)=>el.replaceChildren(...parts.map((t,i)=>{const e=document.createElement(t===ref[i]?'span':'mark');e.textContent=t;return e}));
+const show=n=>{const c=cases[n];
+  put($('a1'),c.to,good);put($('amt'),[c.amt],['0.25 ETH']);
+  $('v').textContent=c.v;$('w').textContent=c.w;$('out').classList.toggle('bad',n>0);
+  cases.forEach((_,i)=>$('c'+i).setAttribute('aria-pressed',i===n))};
+put($('a0'),good,good);show(1);
+cases.forEach((_,i)=>$('c'+i).addEventListener('click',()=>show(i)));
+}
+</script>
+</body>
+</html>
