@@ -37,7 +37,8 @@ function wireAsk() {
     try {
       b.disabled = true; let a = v;
       if (!C.isAddr(v)) {
-        const hit = (await K.coinBook()).coins.find((c) => c.symbol.toLowerCase() === v.toLowerCase());
+        const hits = (await K.coinBook()).coins.filter((c) => c.symbol.toLowerCase() === v.toLowerCase()), hit = hits[0];
+        if (hits.length > 1) { err.innerHTML = `${hits.length} coins use that ticker. Which one? ${hits.map((c) => `<a href="#/coin/${c.address}">${e(c.name)} (${cut(c.address)})</a>`).join(', ')}`; return; }
         if (!hit) { err.textContent = v ? 'We don’t know that ticker. Paste the coin’s address instead.' : 'Paste an address first.'; return; }
         a = hit.address;
       }
@@ -129,11 +130,11 @@ function home(mine) {
   const w = new Window($('#art')); live(w, () => { $('#artnote').textContent = `${w.trades.toLocaleString('en')} trades on Ink, painted live`; }, mine);
   K.coinBook().then(async (d) => {
     const skip = /usd|weth|^k?btc|dai|eurc/i, list = d.coins.filter((c) => !skip.test(c.symbol) && c.address !== C.ADDR.weth);
-    const n = Math.floor(Date.now() / 864e5); runCheck($('#sample'), list.filter((c) => !(c.outside > 0.5) && !/^w.+x$/.test(c.symbol))[n % 8].address, false, mine);
-    const show = list.filter((c) => !(c.outside > 0.5) && !/^w.+x$/.test(c.symbol)).slice(0, 10); $('#tags').innerHTML = show.map((c) => `<a class="tag" href="#/coin/${c.address}"><b>${e(c.symbol)}</b><strong data-a="${c.address}">…</strong><small>for $1,000</small></a>`).join('');
+    const n = Math.floor(Date.now() / 864e5); runCheck($('#sample'), list.filter((c) => c.away / c.trades < 0.5)[n % 8].address, false, mine);
+    const show = list.filter((c) => c.away / c.trades < 0.5).slice(0, 10); $('#tags').innerHTML = show.map((c) => `<a class="tag" href="#/coin/${c.address}"><b>${e(c.symbol)}</b><strong data-a="${c.address}">…</strong><small>for $1,000</small></a>`).join('');
     for (const c of show) {
       if (!mine()) return; let t = 'No offer';
-      try { const p = await K.price(c, { quick: true }); if (p.blind) t = 'Can’t say'; else if (p.routes.length) { const q = await C.quoteSells(p.routes, c.address, [BigInt(Math.floor(1000 / p.spot)) || 1n]); t = money(Math.max(...q.map((x) => K.toUsd(x.out[0], p.eth)))); } } catch { t = 'Try later'; }
+      try { const p = await K.price(c, { quick: true }); if (p.blind) t = 'Can’t say'; else if (p.routes.length) { t = money((await K.worth(p.routes, c.address, [BigInt(Math.floor(1000 / p.spot)) || 1n], p.eth))[0]); } } catch { t = 'Try later'; }
       if (mine()) $(`[data-a="${c.address}"]`).textContent = t;
     }
   }).catch((x) => { if (mine()) $('.roll').innerHTML = `<article class="receipt"><p>${e(plain(x))}</p></article>`; });
@@ -162,7 +163,7 @@ function walletPage(a, mine) {
   K.pockets(a, (t) => { if (mine()) $('#pock').innerHTML = `<p>${e(t)}…</p>`; }).then((r) => {
     if (!mine()) return; p = r;
     $('#pock').innerHTML = `<div class="sum"><div>On paper<b class="${r.real < r.paper * 0.9 ? 'strike' : ''}">${money(r.paper)}</b></div><div>Would really fetch<b>${money(r.real)}</b></div></div>
-    <table><thead><tr><th>Coin</th><th>On paper</th><th>Would fetch</th></tr></thead><tbody><tr><td>ETH</td><td>${money(r.eth)}</td><td>${money(r.eth)}</td></tr>${r.items.map((x) => `<tr><td><a href="#/coin/${x.coin.address}">${e(x.coin.symbol)}</a></td><td>${x.busy ? 'Try later' : x.paper == null ? 'No price' : money(x.paper)}</td><td>${x.busy ? 'Try later' : x.real == null ? 'No offer' : money(x.real)}</td></tr>`).join('')}</tbody></table>
+    <table><thead><tr><th>Coin</th><th>On paper</th><th>Would fetch</th></tr></thead><tbody><tr><td>ETH</td><td>${money(r.eth)}</td><td>${money(r.eth)}</td></tr>${r.items.map((x) => `<tr><td><a href="#/coin/${x.coin.address}">${e(x.coin.symbol)}</a></td><td>${x.busy ? 'Try later' : x.blind ? 'Can’t say' : x.paper == null ? 'No price' : money(x.paper)}</td><td>${x.busy ? 'Try later' : x.blind ? 'Can’t say' : x.real == null ? 'No offer' : money(x.real)}</td></tr>`).join('')}</tbody></table>
     <p>We looked for the ${r.checked} coins that trade most on Ink, plus ETH. Each is priced as if sold on its own.</p>`; draw();
   }).catch((x) => { if (mine()) $('#pock').innerHTML = `<p>${e(plain(x))}</p>`; });
   K.story(a).then((r) => { if (!mine()) return; s = r; if (r.steps) draw(); else $('#comic').innerHTML = `<p>${r.partial ? 'This wallet’s early history isn’t available right now.' : 'This wallet has never sent a transaction on Ink, so there’s no story yet.'}</p>`; }).catch((x) => { if (mine()) $('#comic').innerHTML = `<p>${e(plain(x))}</p>`; });
@@ -185,7 +186,7 @@ async function practice(a, mine) {
   if (a && !list.some((c) => c.address === a)) { const [c] = await C.readCoins([a]).catch(() => []); if (!mine()) return; if (c) list = [c, ...list]; }
   sel.innerHTML = list.map((c) => `<option value="${c.address}" ${c.address === a ? 'selected' : ''}>${e(c.symbol)} · ${e(c.name.slice(0, 28))}</option>`).join('');
   const cache = {}, routesOf = async (c) => (cache[c.address] ??= await K.price(c));
-  const sellValue = async (x) => { const p = await routesOf(x); if (!p.routes.length) return 0; const q = await C.quoteSells(p.routes, x.address, [BigInt(x.amt)]); return K.toUsd(q.reduce((m, r) => (r.out[0] > m ? r.out[0] : m), 0n), (await K.eth()).usd); };
+  const sellValue = async (x) => { const p = await routesOf(x); if (!p.routes.length) return 0; return (await K.worth(p.routes, x.address, [BigInt(x.amt)], (await K.eth()).usd))[0]; };
   const coinOf = (x) => ({ ...x, supply: BigInt(x.supply) });
   async function draw() {
     const b = book(), pos = Object.values(b.pos);

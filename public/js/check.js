@@ -3,35 +3,45 @@ import * as C from './chain.js';
 
 let book;
 export const coinBook = () => (book ??= fetch('data/coins.json').then((r) => r.json()).then((d) => ({ ...d, coins: d.coins.map((c) => ({ ...c, supply: BigInt(c.supply) })) })));
-const poolsFor = (d, a) => d.pools.filter((k) => k.currency0 === a || k.currency1 === a);
 export const wei = (usd, eth) => BigInt(Math.max(1, Math.round((usd / eth) * 1e9))) * 10n ** 9n;
 export const toUsd = (w, eth) => (Number(w) / 1e18) * eth;
 export const units = (n, dec) => Number(n) / 10 ** dec;
 const big = (x) => BigInt(Math.max(0, Math.floor(x)));
 const best = (rows, k) => rows.reduce((a, b) => (!a || b.out[k] > a.out[k] ? b : a), null);
 
+/** Best dollars for each amount: sold for ETH, or into a dollar coin where that pays more. */
+export async function worth(routes, coin, amounts, ethUsd) {
+  const d = await coinBook(), dollars = new Set(d.coins.filter((c) => /^(usdc|usd₮0|usdg)$/i.test(c.symbol) && c.decimals === 6 && d.home4[c.address]).map((c) => c.address));
+  const [a, b] = await Promise.all([C.quoteSells(routes, coin, amounts), C.quoteDollars(routes, coin, amounts, dollars)]);
+  return amounts.map((_, k) => Math.max(...a.map((r) => toUsd(r.out[k], ethUsd)), ...b.map((r) => r.out[k]), 0));
+}
+
 let ethAt = 0, ethNow;
 export async function eth() { if (!ethNow || Date.now() - ethAt > 30000) { ethNow = await C.ethPrice(); ethAt = Date.now(); } return ethNow; }
 
 /** True when most of a coin's trades happen in pools we can't quote. Then we don't judge it. */
 async function blindTo(coin, routes) {
-  const d = await coinBook(), c = d.coins.find((x) => x.address === coin.address), known = poolsFor(d, coin.address);
-  const used = new Set(routes.flatMap((r) => r.keys || []));
-  return (c?.outside ?? 0) > 0.5 || (known.length > 0 && !known.some((k) => used.has(k)) && !routes.some((r) => r.kind === 'v3' && r.hops.length === 3));
+  const d = await coinBook(), a = coin.address, c = d.coins.find((x) => x.address === a);
+  if (!c) return false;
+  const v4 = new Set(routes.flatMap((r) => (r.kind === 'v4' ? [r.keys[r.keys.length - 1]] : [])).map((k) => [k.currency0, k.currency1, k.fee, k.hooks].join()));
+  const v3 = new Set(routes.filter((r) => r.kind === 'v3').map((r) => `${r.hops[r.hops.length - 3]}/${r.hops[r.hops.length - 2]}`));
+  const missed = d.pools.filter((k) => (k.currency0 === a || k.currency1 === a) && !v4.has([k.currency0, k.currency1, k.fee, k.hooks].join())).reduce((t, k) => t + k.n, 0)
+    + d.v3.filter((p) => (p.a === a || p.b === a) && !v3.has(`${p.a === a ? p.b : p.a}/${p.fee}`)).reduce((t, p) => t + p.n, 0);
+  return (c.away + missed) / c.trades > 0.5;
 }
 /** Find where the coin trades and its price for a sale of about a dollar. */
 export async function price(coin, opts = {}) {
   const [e, d, latest] = await Promise.all([eth(), coinBook(), opts.latest ?? C.blockNumber()]);
   const born = opts.quick ? null : await C.birthBlock(coin.address, latest).catch(() => null);
-  const routes = await C.findRoutes(coin.address, e.fee, born, latest, poolsFor(d, coin.address));
+  const routes = await C.findRoutes(coin.address, e.fee, born, latest, d);
   const probe = [coin.supply / 1000000n, coin.supply / 1000n].map((x) => x || 1n);
   const live = (await C.quoteSells(routes, coin.address, probe)).filter((r) => r.out.some((x) => x > 0n));
   if (!live.length) return { eth: e.usd, latest, born, routes: [], spot: 0, blind: await blindTo(coin, []) };
   const k = live.some((r) => toUsd(r.out[0], e.usd) > 0.01) ? 0 : 1;
   const rough = toUsd(best(live, k).out[k], e.usd) / Number(probe[k]);
   const dollar = big(1 / rough) || 1n;
-  const fine = await C.quoteSells(live.map((r) => r.route), coin.address, [dollar]);
-  const spot = Math.max(rough, toUsd(best(fine, 0).out[0], e.usd) / Number(dollar));
+  const [fine] = await worth(live.map((r) => r.route), coin.address, [dollar], e.usd);
+  const spot = Math.max(rough, fine / Number(dollar));
   return { eth: e.usd, latest, born, routes: live.map((r) => r.route), spot, blind: await blindTo(coin, live.map((r) => r.route)) };
 }
 
@@ -73,19 +83,20 @@ export async function checkCoin(address, hold = { usd: 1000 }, say = () => {}) {
   say('Buying some, then selling it back');
   const rows = await C.quoteSells(p.routes, address, [mine, grand]);
   const top = best(rows, 0), inUsd = 25;
-  const [test, ownerHex, made, launch] = await Promise.all([
+  const [value, test, ownerHex, made, launch] = await Promise.all([
+    worth(p.routes, address, [mine, grand], p.eth),
     C.testSale(top.route, address, wei(inUsd, p.eth)),
     C.rpc('eth_call', [{ to: address, data: C.enc('owner') }, 'latest']).catch(() => null),
     p.born ? C.rpc('eth_getBlockByNumber', [C.hex(p.born), false]).catch(() => null) : null,
     p.born ? launcher(coin, p.born).catch(() => null) : null,
   ]);
   const owner = ownerHex && ownerHex.length === 66 && !/^0x0+$/.test(ownerHex) ? '0x' + ownerHex.slice(-40) : null;
-  const paper = Number(mine) * p.spot, real = toUsd(top.out[0], p.eth);
+  const paper = Number(mine) * p.spot, real = value[0];
   const r = {
     coin, address, amount: units(mine, coin.decimals), paper, real: test.sold ? real : 0, quote: real, spot: p.spot * 10 ** coin.decimals, route: top.route, routes: p.routes, eth: p.eth, block: p.latest, at: new Date(),
     test: { ...test, inUsd, backUsd: test.back ? toUsd(test.back, p.eth) : 0 }, owner: owner && owner !== '0x000000000000000000000000000000000000dead' ? owner : null, launcher: launch,
     days: made ? (Date.now() / 1000 - Number(made.timestamp)) / 86400 : null, cap: Number(coin.supply) * p.spot,
-    depth: Math.max(0, 1 - toUsd(best(rows, 1).out[1], p.eth) / (Number(grand) * p.spot)),
+    depth: Math.max(0, 1 - value[1] / (Number(grand) * p.spot)),
   };
   r.keep = Math.min(1, r.real / r.paper || 0);
   r.blind = p.blind && (r.keep < 0.9 || !test.sold);
@@ -108,8 +119,8 @@ export async function pockets(who, say = () => {}) {
     if (x.coin.address === C.ADDR.weth) { const v = toUsd(x.bal, e.usd); return { ...x, paper: v, real: v }; }
     try {
       const p = await price(x.coin, { quick: true, latest });
-      if (!p.routes.length) return { ...x, paper: null, real: null };
-      return { ...x, paper: Number(x.bal) * p.spot, real: toUsd(best(await C.quoteSells(p.routes, x.coin.address, [x.bal]), 0).out[0], e.usd) };
+      if (!p.routes.length) return { ...x, paper: null, real: null, blind: p.blind };
+      return { ...x, paper: Number(x.bal) * p.spot, real: (await worth(p.routes, x.coin.address, [x.bal], e.usd))[0] };
     } catch { return { ...x, paper: null, real: null, busy: true }; }
   })));
   items.sort((a, b) => (b.real ?? -1) - (a.real ?? -1));

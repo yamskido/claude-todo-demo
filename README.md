@@ -28,5 +28,7 @@ Upload `public/` to any static host. On Cloudflare Pages: no build command, outp
 ## Good to know
 
 - Prices come from Uniswap V2, V3 and V4 only. Coins that mostly trade elsewhere are marked "Can't say" instead of being graded.
+- "Would really fetch" is the best sale into ETH or straight into a dollar coin, before network gas. The live swap only does ETH.
+- `npm run tokens` also maps the best path from ETH to each currency. Old paths mean worse quotes, so keep it fresh.
 - Swaps are rehearsed from the visitor's address before their wallet opens. Approvals are for the exact amount. V2-only coins can be checked but not swapped.
 - `public/vendor/viem.js` is built by `npm run vendor`. Fonts are Bowlby One, Archivo and Spline Sans Mono, all under the Open Font License.

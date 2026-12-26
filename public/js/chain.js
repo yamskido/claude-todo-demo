@@ -28,7 +28,7 @@ export const TOPIC = {
 
 export const abi = parseAbi([
   'function name() view returns (string)', 'function symbol() view returns (string)',
-  'function decimals() view returns (uint8)', 'function factory() view returns (address)', 'function totalSupply() view returns (uint256)',
+  'function decimals() view returns (uint8)', 'function factory() view returns (address)', 'function fee() view returns (uint24)', 'function totalSupply() view returns (uint256)',
   'function balanceOf(address) view returns (uint256)', 'function owner() view returns (address)',
   'function allowance(address,address) view returns (uint256)',
   'function approve(address,uint256) returns (bool)', 'function transfer(address,uint256) returns (bool)',
@@ -80,7 +80,7 @@ export async function rpc(method, params = []) {
   return j.result;
 }
 /** A contract saying no is an answer. A busy server is not, so those get asked again. */
-export const isAnswer = (x) => !!x && (!x.error || x.error.code === 3 || /revert|out of gas|invalid opcode|stack|jump/i.test(x.error.message || ''));
+export const isAnswer = (x) => !!x && (!x.error || x.error.code === 3 || /revert|evm error|out of gas|opcode/i.test(x.error.message || ''));
 async function askAll(part) {
   const out = Array(part.length).fill(null);
   let left = part.map((_, k) => k), why = '';
@@ -141,8 +141,8 @@ function sellQuote(route, coin, amount) {
 }
 export const v2Out = (x, rin, rout) => (x <= 0n || rin <= 0n ? 0n : (x * 997n * rout) / (rin * 1000n + x * 997n));
 
-const TIERS = [[100, 1], [500, 10], [3000, 60], [10000, 200]];
-const plainKey = (x, y, [fee, tickSpacing]) => {
+export const TIERS = [[100, 1], [500, 10], [3000, 60], [10000, 200]];
+export const plainKey = (x, y, [fee, tickSpacing]) => {
   const [currency0, currency1] = x < y ? [x, y] : [y, x];
   return { currency0, currency1, fee, tickSpacing, hooks: ZERO };
 };
@@ -174,7 +174,12 @@ export async function firstBlock(latest, ask, after) {
 }
 export const birthBlock = (address, latest) => firstBlock(latest, (b) => ['eth_getCode', [address, hex(b)]], (c) => c !== '0x');
 
-export async function findRoutes(coin, usdFee, born, latest, known = []) {
+/**
+ * Every way we know to turn ETH into this coin. `map` is the shipped coin list: pools seen trading,
+ * and for each currency the best paths from ETH to it (home4 for V4 pools, home3 for V3).
+ */
+export async function findRoutes(coin, usdFee, born, latest, map) {
+  const known = map.pools.filter((k) => k.currency0 === coin || k.currency1 === coin).sort((a, b) => b.n - a.n).slice(0, 12);
   const reqs = [
     ...FEES.map((f) => call(ADDR.v3Factory, enc('getPool', [coin, ADDR.weth, f]))),
     ...FEES.map((f) => call(ADDR.v3Factory, enc('getPool', [coin, ADDR.usd, f]))),
@@ -192,13 +197,18 @@ export async function findRoutes(coin, usdFee, born, latest, known = []) {
   const keys = new Map();
   const add = (k) => keys.set([k.currency0, k.currency1, k.fee, k.tickSpacing, k.hooks].join().toLowerCase(), k);
   r.slice(9).flat().filter(Boolean).forEach((l) => add(readInit(l)));
-  known.forEach(add);
+  known.forEach((k) => keys.set([k.currency0, k.currency1, k.fee, k.tickSpacing, k.hooks].join().toLowerCase(), k));
   for (const t of TIERS) { add(plainKey(ZERO, coin, t)); if (coin !== ADDR.usd) add(plainKey(ADDR.usd, coin, t)); }
-  for (const k of [...keys.values()].slice(0, 16)) {
+  for (const k of [...keys.values()].slice(0, 24)) {
     const other = lower(k.currency0) === coin ? lower(k.currency1) : lower(k.currency0);
     const tag = k.hooks === ZERO ? '' : ', launchpad pool';
     if (other === ZERO) routes.push({ kind: 'v4', keys: [k], label: 'Uniswap V4' + tag });
-    else if (other !== ADDR.weth) for (const t of TIERS) routes.push({ kind: 'v4', keys: [plainKey(ZERO, other, t), k], label: 'Uniswap V4, two steps' + tag });
+    else for (const home of map.home4[other] || []) if (!home.some((h) => h.currency0 === coin || h.currency1 === coin)) routes.push({ kind: 'v4', keys: [...home, k], label: `Uniswap V4, ${home.length + 1} steps` + tag });
+  }
+  for (const p of map.v3.filter((x) => x.a === coin || x.b === coin).sort((x, y) => y.n - x.n).slice(0, 6)) {
+    const other = p.a === coin ? p.b : p.a;
+    if (other !== ADDR.weth) for (const home of map.home3[other] || []) if (!home.includes(coin)) routes.push({ kind: 'v3', hops: [...home, p.fee, coin], label: `Uniswap V3, ${(home.length + 1) / 2} steps` });
+    else if (!FEES.includes(p.fee)) routes.push({ kind: 'v3', hops: [ADDR.weth, p.fee, coin], label: 'Uniswap V3' });
   }
   return routes;
 }
@@ -211,6 +221,14 @@ export async function quoteSells(routes, coin, amounts) {
   const q = routes.flatMap((r) => amounts.map((a) => sellQuote(r, coin, a)));
   const res = await batch(q.map((x) => x.req));
   return routes.map((route, i) => ({ route, out: amounts.map((_, k) => { const d = res[i * amounts.length + k]; return d ? q[i * amounts.length + k].read(d) : 0n; }) }));
+}
+
+/** Dollar coins out when a V3 coin is sold straight into dollars, skipping the trip back to ETH. */
+export async function quoteDollars(routes, coin, amounts, dollars) {
+  const legs = new Map();
+  for (const r of routes) if (r.kind === 'v3') { const [d, f] = r.hops.slice(-3); if (dollars.has(d)) legs.set(d + f, [coin, f, d]); }
+  const list = [...legs.values()], r = await batch(list.flatMap((h) => amounts.map((a) => call(ADDR.v3Quoter, enc('quoteExactInput', [path(h), a])))));
+  return list.map((h, i) => ({ dollar: h[2], out: amounts.map((_, k) => { const d = r[i * amounts.length + k]; return Number((d && dec('quoteExactInput', d)?.[0]) || 0n) / 1e6; }) }));
 }
 
 /** Coins out for `wei` of ETH on each route. */
@@ -236,12 +254,18 @@ export function buyTxs(route, coin, who, wei, min = 0n) {
   if (route.kind === 'v4') return [{ to: ADDR.universal, value: hex(wei), data: v4Execute(route.keys, ZERO, coin, wei, min) }];
   return null;
 }
-export function sellTxs(route, coin, who, amt, min = 0n) {
+/** Some coins give Permit2 a standing approval and refuse a second one, so look before approving. */
+export async function allowed(route, coin, who) {
+  const spender = route.kind === 'v3' ? ADDR.v3Router : ADDR.permit2;
+  const [r] = await batch([call(coin, enc('allowance', [who, spender]))]);
+  return (r && dec('allowance', r)) ?? 0n;
+}
+export function sellTxs(route, coin, who, amt, min = 0n, has = 0n) {
   if (route.kind === 'v3') return [
-    { to: coin, data: enc('approve', [ADDR.v3Router, amt]) },
+    ...(has >= amt ? [] : [{ to: coin, data: enc('approve', [ADDR.v3Router, amt]) }]),
     { to: ADDR.v3Router, data: enc('multicall', [far(), [enc('exactInput', [{ path: v3Path(route, true), recipient: '0x0000000000000000000000000000000000000002', amountIn: amt, amountOutMinimum: min }]), enc('unwrapWETH9', [min, who])]]) }];
   if (route.kind === 'v4') return [
-    { to: coin, data: enc('approve', [ADDR.permit2, amt]) },
+    ...(has >= amt ? [] : [{ to: coin, data: enc('approve', [ADDR.permit2, amt]) }]),
     { to: ADDR.permit2, data: enc('approve', [coin, ADDR.universal, amt, Number(far())], permitAbi) },
     { to: ADDR.universal, data: v4Execute(flip(route.keys), coin, ZERO, amt, min) }];
   return null;
@@ -266,8 +290,9 @@ export async function testSale(route, coin, wei) {
   if (!good(a[0])) return { bought: false };
   const got = BigInt(a[a.length - 1].returnData);
   if (!got) return { bought: false };
+  const has = await allowed(route, coin, TESTER);
   const mc = { to: '0xca11bde05977b3631167028862be2a173976ca11', data: '0x4d2301cc' + TESTER.slice(2).padStart(64, '0') };
-  const [, s] = await simulate([[...buy], [mc, ...sellTxs(route, coin, TESTER, got), mc]], TESTER, give);
+  const [, s] = await simulate([[...buy], [mc, ...sellTxs(route, coin, TESTER, got, 0n, has), mc]], TESTER, give);
   const ok = s.slice(1, -1).every(good);
   return { bought: true, got, sold: ok, back: ok ? BigInt(s[s.length - 1].returnData) - BigInt(s[0].returnData) : 0n };
 }
@@ -299,12 +324,14 @@ export async function coinsInSwaps(logs) {
   const pools = new Map();
   for (const l of logs) { const v4 = l.topics[0] === TOPIC.v4; if (v4 && lower(l.address) !== ADDR.v4Manager) continue; const k = v4 ? l.topics[1] : lower(l.address); const p = pools.get(k) || { v4, n: 0 }; p.n++; pools.set(k, p); }
   const list = [...pools];
-  const r = await batch(list.flatMap(([k, p]) => (p.v4 ? [call(ADDR.v4Positions, enc('poolKeys', [k.slice(0, 52)]))] : [call(k, enc('token0')), call(k, enc('token1')), call(k, enc('factory'))])));
-  const count = new Map(), outside = new Map(), keys = []; let i = 0;
+  const r = await batch(list.flatMap(([k, p]) => (p.v4 ? [call(ADDR.v4Positions, enc('poolKeys', [k.slice(0, 52)]))] : [call(k, enc('token0')), call(k, enc('token1')), call(k, enc('factory')), call(k, enc('fee'))])));
+  const count = new Map(), outside = new Map(), keys = [], v3 = []; let i = 0;
   for (const [, p] of list) {
     let pair, foreign = false;
-    if (p.v4) { const k = r[i] && dec('poolKeys', r[i]); i++; pair = k ? [k[0], k[1]] : []; if (k && k[3]) keys.push({ currency0: lower(k[0]), currency1: lower(k[1]), fee: k[2], tickSpacing: k[3], hooks: lower(k[4]) }); } else { pair = [r[i], r[i + 1]].map((d) => d && '0x' + d.slice(-40)); foreign = ![ADDR.v3Factory, ADDR.v2Factory].includes('0x' + (r[i + 2] || '').slice(-40)); i += 3; }
+    if (p.v4) { const k = r[i] && dec('poolKeys', r[i]); i++; pair = k ? [k[0], k[1]] : []; if (k && k[3]) keys.push({ currency0: lower(k[0]), currency1: lower(k[1]), fee: k[2], tickSpacing: k[3], hooks: lower(k[4]), n: p.n }); } else { pair = [r[i], r[i + 1]].map((d) => d && '0x' + d.slice(-40)); const from = '0x' + (r[i + 2] || '').slice(-40), fee = r[i + 3] && Number(BigInt(r[i + 3]));
+      if (from === ADDR.v3Factory && fee) v3.push({ a: lower(pair[0]), b: lower(pair[1]), fee, n: p.n }); else foreign = from !== ADDR.v2Factory || !pair.includes(ADDR.weth);
+      i += 4; }
     for (const a of pair) if (a && lower(a) !== ZERO) { count.set(lower(a), (count.get(lower(a)) || 0) + p.n); if (foreign) outside.set(lower(a), (outside.get(lower(a)) || 0) + p.n); }
   }
-  return { coins: [...count].sort((a, b) => b[1] - a[1]), keys, outside };
+  return { coins: [...count].sort((a, b) => b[1] - a[1]), keys, v3, outside };
 }

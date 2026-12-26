@@ -24,7 +24,7 @@ export async function prepare(coin, routes, side, amount, slip = 0.01) {
   const top = rows.reduce((a, b) => (!a || b.out > a.out ? b : a), null);
   if (!top?.out) throw new Error('No pool here can fill that right now.');
   const min = (top.out * BigInt(Math.round((1 - slip) * 10000))) / 10000n;
-  const txs = (side === 'buy' ? C.buyTxs : C.sellTxs)(top.route, coin.address, me, amount, min);
+  const txs = side === 'buy' ? C.buyTxs(top.route, coin.address, me, amount, min) : C.sellTxs(top.route, coin.address, me, amount, min, await C.allowed(top.route, coin.address, me));
   const [calls] = await C.simulate([txs], me);
   if (!calls.every((c) => BigInt(c.status) === 1n)) throw new Error('We rehearsed this swap and it failed, so we stopped. Check your balance and leave some ETH for gas.');
   return { txs, out: top.out, min, route: top.route };

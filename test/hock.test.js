@@ -23,5 +23,11 @@ test('a busy server is never mistaken for a coin that cannot be sold', () => {
   assert.equal(C.isAnswer({ result: '0x' }), true);
   assert.equal(C.isAnswer({ error: { code: 3, message: 'execution reverted' } }), true);
   assert.equal(C.isAnswer({ error: { code: -32005, message: 'rate limit exceeded' } }), false);
+  assert.equal(C.isAnswer({ error: { code: -32603, message: 'EVM error: InvalidFEOpcode' } }), true);
   assert.equal(C.isAnswer(undefined), false);
+});
+test('a standing approval is never asked for twice', () => {
+  const r = { kind: 'v4', keys: [{ currency0: C.ZERO, currency1: coin, fee: 3000, tickSpacing: 60, hooks: C.ZERO }] };
+  assert.equal(C.sellTxs(r, coin, who, 5n, 0n, 0n).length, 3);
+  assert.equal(C.sellTxs(r, coin, who, 5n, 0n, 2n ** 256n - 1n).length, 2);
 });
