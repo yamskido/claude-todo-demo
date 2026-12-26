@@ -5,7 +5,7 @@ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=nu
 /* ---------- pages ---------- */
 const pages=[...document.querySelectorAll('[data-page]')];
 const alias={limits:'about',top:'home'};
-const names={check:'Payment check',promises:'Promises',token:'Token',about:'About'};
+const names={check:'Payment check',lookup:'Token lookup',promises:'Promises',guides:'Guides',token:'Our token',about:'About',privacy:'Privacy'};
 let first=true;
 const route=()=>{
   let h=location.hash.slice(1);h=alias[h]||h;
@@ -22,18 +22,18 @@ $('nav').addEventListener('click',()=>menu(false));
 addEventListener('hashchange',route);
 
 /* ---------- payment check ---------- */
-const good='0x4f1CA92b7D03e86B51aF29C4d07E3b96F8a26E15',fake='0x4f1C03Be9a71D4c5E20f86Ab17d95F3C0b486E15';
+const {isAddr,typo,decimal:amt}=window.Inqavo;
+const good='0x4F1cA92b7d03E86b51Af29c4D07e3b96F8a26E15',fake='0x4F1c2ea1D01Caa6CfA804a8c7dB7c68BC70C6E15';
 const split=a=>[a.slice(0,6),...a.slice(6).match(/.{1,4}/g)];
 const diff=(box,a,ref)=>{const r=split(ref);box.replaceChildren(...split(a).map((t,i)=>el(t.toLowerCase()===r[i].toLowerCase()?'i':'mark','',t)))};
 diff($('h0'),good,good);diff($('h1'),fake,good);
 const samples=[[good,'0.25',fake,'0.25'],[good,'0.25',good,'2.50'],[good,'0.25',good,'0.25'],['','','','']];
-const ids=['a0','m0','a1','m1'],isAddr=a=>/^0x[0-9a-f]{40}$/i.test(a);
-/* compares decimals as text, so long amounts are never rounded */
-const amt=s=>{const m=/^(\d*)(?:\.(\d*))?$/.exec(s);if(!m||!(m[1]||m[2]))return null;return (m[1].replace(/^0+/,'')||'0')+'.'+(m[2]||'').replace(/0+$/,'')};
+const ids=['a0','m0','a1','m1'];
 const compare=()=>{
   const [a,m,b,n]=ids.map(i=>$(i).value.trim()),x=amt(m),y=amt(n);let v,w,ok=false;$('df').replaceChildren();
   if(!a||!m||!b||!n){v='Fill in both sides';w='Add the address and amount from your order and from your wallet.'}
   else if(!isAddr(a)||!isAddr(b)){v='Check the address';w=`The address ${isAddr(a)?'your wallet shows':'you agreed to'} isn’t complete. It should start with 0x and have 42 characters.`}
+  else if(typo(a)||typo(b)){v='This address has a typo';w=`The capital letters in the address ${typo(a)?'you agreed to':'your wallet shows'} don’t match the rest of it. Copy it again from the source.`}
   else if(x===null||y===null){v='Check the amount';w='Use numbers only, with a dot for decimals, such as 0.25.'}
   else{const da=a.toLowerCase()!==b.toLowerCase(),dm=x!==y;
     if(da)diff($('df'),b,a);
@@ -42,10 +42,13 @@ const compare=()=>{
     else if(dm){v='Stop. The amount is different.';w=`You agreed to ${m}, but your wallet shows ${n}.`}
     else{ok=true;v='The address and amount match';w='Both sides are the same. This doesn’t tell you whether the person you’re paying is honest.'}}
   $('v').textContent=v;$('w').textContent=w;$('df').hidden=!$('df').children.length;$('out').classList.toggle('off',!ok);
+  $('cr').hidden=!(a&&b&&m&&n);$('cr').textContent='Copy result';
   const now=ids.map(i=>$(i).value);samples.forEach((s,i)=>$('c'+i).setAttribute('aria-pressed',s.every((t,j)=>t===now[j])))};
 const fill=s=>{ids.forEach((i,j)=>$(i).value=s[j]);compare()};
 samples.forEach((s,i)=>$('c'+i).addEventListener('click',()=>{fill(s);if(i===3)$('a0').focus()}));
 ids.forEach(i=>$(i).addEventListener('input',compare));
+$('cr').addEventListener('click',async()=>{const [a,m,b,n]=ids.map(i=>$(i).value.trim());
+  try{await navigator.clipboard.writeText(`Inqavo payment check: ${$('v').textContent}\nAgreed: ${m} to ${a}\nWallet: ${n} to ${b}`);$('cr').textContent='Copied'}catch{$('cr').textContent='Copying is blocked here'}});
 
 /* ---------- sample promise records ---------- */
 const icon={
@@ -112,8 +115,8 @@ $('sw').addEventListener('click',async()=>{const p=W;say('Approve the switch in 
 
 /* ---------- start ---------- */
 const hot=window.claude?.hot;
-hot?.snapshot?.(()=>({f:ids.map(i=>$(i).value)}));
-const start=d=>fill(Array.isArray(d?.f)?d.f:samples[0]);
+hot?.snapshot?.(()=>({f:ids.map(i=>$(i).value),k:window.Inqavo.keep.get()}));
+const start=d=>{fill(Array.isArray(d?.f)?d.f:samples[0]);if(d?.k)window.Inqavo.keep.set(d.k)};
 fill(samples[0]);if(hot?.ready)hot.ready(start);
 draw();route();
 }

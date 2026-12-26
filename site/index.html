@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Inqavo welcome site</title>
-<meta name="claude:search" content="Website preview for Inqavo, a project that checks payments before signing and tracks token creators' promises on Ink. Separate views for a payment comparison tool, sample promise records, an upcoming token and project details, plus a connect wallet button. Midnight blue, paper white and orange, with an animated letter Q. A crypto landing page.">
+<meta name="claude:search" content="Website preview for Inqavo, a project that checks payments before signing and tracks token creators' promises on Ink. Separate views for a payment comparison tool, live token lookup, creator promises, safety guides and an upcoming token, plus a connect wallet button. Midnight blue, paper white and orange, with an animated letter Q. A crypto landing page.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Inqavo compares a payment with what you agreed to before you sign, and tracks the promises token creators make on Ink.">
 <meta name="theme-color" content="#0B1026">
@@ -19,7 +19,7 @@
 
 <div class="top"><div class="in">
   <a class="logo" href="#home"><svg aria-hidden="true"><use href="#q"/></svg>Inqavo</a>
-  <nav id="nav" aria-label="Main"><a href="#check">Payment check</a><a href="#promises">Promises</a><a href="#token">Token</a><a href="#about">About</a></nav>
+  <nav id="nav" aria-label="Main"><a href="#check">Payment check</a><a href="#lookup">Token lookup</a><a href="#promises">Promises</a><a href="#guides">Guides</a><a href="#token">Our token</a><a href="#about">About</a></nav>
   <button class="btn" id="wal" type="button">Connect wallet</button>
   <button id="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
 </div></div>
@@ -40,7 +40,11 @@
     <div><h2>Catch a swapped address</h2><p class="lead">Scam addresses can copy the first and last characters of a real one. Compare all of it before you sign.</p><a class="more" href="#check">Open the payment check</a></div>
     <div class="pair"><div><span>What you agreed to</span><p class="addr" id="h0"></p></div><div><span>What the wallet shows</span><p class="addr" id="h1"></p></div></div>
   </div></section>
-  <section class="white"><div class="in split flip">
+  <section class="white"><div class="in split">
+    <div><h2>Look inside a token</h2><p class="lead">See who owns it, whether its code can change and whether more can be made. Read live from the Ink network.</p></div>
+    <form id="hf" class="ask" novalidate><label for="ha">Token address on Ink</label><div><input id="ha" autocomplete="off" spellcheck="false" placeholder="0x…"><button class="btn solid">Look up</button></div></form>
+  </div></section>
+  <section class="paper"><div class="in split flip">
     <div><h2>See who kept their word</h2><p class="lead">Creators write down what they’ll do. The public record shows what was kept, what is pending and what was broken.</p><a class="more" href="#promises">View sample records</a></div>
     <div id="one"></div>
   </div></section>
@@ -55,7 +59,7 @@
       <div><h3>What you agreed to</h3><label for="a0">Address to pay</label><input id="a0" autocomplete="off" spellcheck="false" placeholder="0x…"><label for="m0">Amount</label><input id="m0" autocomplete="off" inputmode="decimal" placeholder="0.25"></div>
       <div><h3>What your wallet shows</h3><label for="a1">Address to pay</label><input id="a1" autocomplete="off" spellcheck="false" placeholder="0x…"><label for="m1">Amount</label><input id="m1" autocomplete="off" inputmode="decimal" placeholder="0.25"></div>
       <div class="out" id="out"><svg viewBox="-300 -300 640 640" aria-hidden="true"><circle r="232" fill="none" stroke="#F6F3EC" stroke-width="100"/><g transform="rotate(-45)"><g class="d"><use href="#drop" fill="#FF5A36" stroke="#0B1026" stroke-width="60" stroke-linejoin="round" paint-order="stroke"/></g></g></svg>
-        <div aria-live="polite"><strong id="v"></strong><p id="w"></p><p class="addr" id="df"></p></div></div>
+        <div aria-live="polite"><strong id="v"></strong><p id="w"></p><p class="addr" id="df"></p></div><button class="btn line" id="cr" type="button">Copy result</button></div>
     </div>
     <p class="note">The comparison runs in your browser. What you type isn’t sent to Inqavo. Check the currency and network in your wallet too.</p>
   </div></section>
@@ -65,10 +69,38 @@
     <li><h3>Stop on any difference</h3><p>If something doesn’t match, reject the request and ask the person you’re paying.</p></li></ol></div></section>
 </div>
 
-<div class="page" data-page="promises" hidden>
-  <section class="dark title"><div class="in"><svg aria-hidden="true"><use href="#q"/></svg><h1 tabindex="-1">Creator promises</h1><p class="lead">What token creators said they would do, next to what happened on the blockchain.</p></div></section>
+<div class="page" data-page="lookup" hidden>
+  <section class="dark title"><div class="in"><svg aria-hidden="true"><use href="#q"/></svg><h1 tabindex="-1">Token lookup</h1><p class="lead">Paste a token address to see what its contract says about ownership, supply and control.</p></div></section>
   <section class="paper"><div class="in">
-    <div class="pick" role="group" aria-label="Filter promises" id="filter"></div>
+    <form id="lf" class="ask wide" novalidate><label for="ta">Token address on Ink</label><div><input id="ta" autocomplete="off" spellcheck="false" placeholder="0x…"><button class="btn solid">Look up</button></div></form>
+    <div class="pick eg" role="group" aria-label="Look up an example" id="eg"><span>Try</span></div>
+    <p id="lm" class="lm" role="status"></p>
+    <article class="rec token" id="res" hidden></article>
+    <p class="note">Anyone can copy a token’s name and symbol, so confirm the address with the project itself. A lookup describes the contract. It can’t tell you whether a token is safe to buy.</p>
+  </div></section>
+</div>
+
+<div class="page" data-page="promises" hidden>
+  <section class="dark title"><div class="in"><svg aria-hidden="true"><use href="#q"/></svg><h1 tabindex="-1">Creator promises</h1><p class="lead">Write a promise people can test, or check one yourself against the Ink network.</p></div></section>
+  <section class="paper"><div class="in">
+    <h2>Check a holding limit</h2><p class="lead sub">If a creator says “I’ll hold 2% or less”, see what their wallet holds right now.</p>
+    <form id="pf" class="slip" novalidate><div><label for="pa">Token address</label><input id="pa" autocomplete="off" spellcheck="false" placeholder="0x…"><label for="pw">Creator’s wallet</label><input id="pw" autocomplete="off" spellcheck="false" placeholder="0x…"></div>
+      <div><label for="pm">Promised limit (% of supply)</label><input id="pm" autocomplete="off" inputmode="decimal" placeholder="2"><div class="row go"><button class="btn solid">Check now</button><button class="btn line" id="px" type="button">Try an example</button></div></div>
+      <div class="out" id="po" hidden><svg viewBox="-300 -300 640 640" aria-hidden="true"><circle r="232" fill="none" stroke="#F6F3EC" stroke-width="100"/><g transform="rotate(-45)"><g class="d"><use href="#drop" fill="#FF5A36" stroke="#0B1026" stroke-width="60" stroke-linejoin="round" paint-order="stroke"/></g></g></svg><div role="status"><strong id="ps"></strong><p id="pp"></p></div></div></form>
+    <p class="note">This reads one wallet at one moment. A creator can hold tokens in other wallets too.</p>
+  </div></section>
+  <section class="white"><div class="in">
+    <h2>Write a promise</h2><p class="lead sub">Creators: pick what you’re promising and fill in the details. You’ll get a clear sentence that anyone can test.</p>
+    <form id="bf" class="split top0" novalidate><div>
+      <label for="b-kind">I promise to</label><select id="b-kind"></select>
+      <label for="b-token">Token name</label><input id="b-token" autocomplete="off" maxlength="40" placeholder="Harbor">
+      <div id="g-wallet"><label for="b-wallet" id="l-wallet">Wallet address</label><input id="b-wallet" autocomplete="off" spellcheck="false" placeholder="0x…"></div>
+      <div class="duo"><div id="g-pct"><label for="b-pct">Percentage</label><input id="b-pct" autocomplete="off" inputmode="decimal" placeholder="2"></div><div id="g-date"><label for="b-date">Date</label><input id="b-date" type="date"></div></div></div>
+      <div class="draft"><span>Your promise</span><p id="bt"></p><p id="bs" role="status"></p><button class="btn" id="bc" type="button">Copy promise</button></div></form>
+    <p class="note">Drafts stay in your browser. Inqavo doesn’t record or verify them yet.</p>
+  </div></section>
+  <section class="paper"><div class="in">
+    <h2>What records will look like</h2><div class="pick gap" role="group" aria-label="Filter promises" id="filter"></div>
     <div class="recs" id="recs"></div>
     <p class="note">These tokens and results are made up to show how records will look. Live records aren’t available yet.</p>
   </div></section>
@@ -78,6 +110,22 @@
     <li><h3>The result is public</h3><p>Every result will link to the transaction behind it, so anyone can check.</p></li></ol></div></section>
 </div>
 
+<div class="page" data-page="guides" hidden>
+  <section class="dark title"><div class="in"><svg aria-hidden="true"><use href="#q"/></svg><h1 tabindex="-1">Guides</h1><p class="lead">Short, practical steps for paying, buying and launching on Ink.</p></div></section>
+  <section class="paper guides"><div class="in"><article id="guide-swap"><h2>Avoid a swapped address</h2><div><p class="lead">Scammers create addresses that start and end like one you’ve used, then send you a tiny payment so theirs appears in your history.</p><ol><li>Copy the address from the invoice or the person, not from your history.</li><li>Compare every character, not only the start and end.</li><li>For a large payment, send a small amount first and confirm it arrived.</li></ol><a class="more" href="#check">Open the payment check</a></div></article><article id="guide-read"><h2>Read a token before you buy</h2><div><p class="lead">A name and logo prove nothing. The contract shows who has control.</p><ol><li>Get the address from the project’s own site and compare it with the token you’re viewing.</li><li>Check the owner, and whether the code can change or more tokens can be made.</li><li>Look at the largest holders. A few wallets with most of the supply can move the price.</li></ol><a class="more" href="#lookup">Open the token lookup</a></div></article><article id="guide-word"><h2>Write a promise people can test</h2><div><p class="lead">“We’re here for the long term” can’t be checked. A good promise can turn out to be broken.</p><ol><li>Name the wallet or contract the promise covers.</li><li>Give a number or a date.</li><li>Post it before launch, and keep the original wording public.</li></ol><a class="more" href="#promises">Write a promise</a></div></article><article id="guide-wallet"><h2>Keep your wallet safe</h2><div><p class="lead">Most losses come from approving something you didn’t mean to.</p><ol><li>Never share your recovery phrase. No real support team needs it.</li><li>Read each request before you approve it, and reject any you don’t understand.</li><li>Keep savings in a separate wallet that you don’t connect to websites.</li></ol></div></article></div></section>
+</div>
+
+<div class="page" data-page="privacy" hidden>
+  <section class="dark title"><div class="in"><svg aria-hidden="true"><use href="#q"/></svg><h1 tabindex="-1">Privacy</h1><p class="lead">What this website sees, and what it doesn’t.</p></div></section>
+  <section class="paper"><div class="in"><dl class="sheet priv">
+    <div><dt>Accounts</dt><dd>There are none. This site doesn’t ask for your name or email.</dd></div>
+    <div><dt>Tracking</dt><dd>This site’s own code has no ads, analytics or tracking cookies.</dd></div>
+    <div><dt>Payment checks and drafts</dt><dd>These are processed in your browser and aren’t sent to Inqavo.</dd></div>
+    <div><dt>Token lookups and holding checks</dt><dd>The addresses you enter go to Ink’s public network service, which can also see your IP address.</dd></div>
+    <div><dt>Your wallet</dt><dd>If you connect one, this page reads its address, network and balance. Closing or reloading the page clears them.</dd></div>
+    <div><dt>Hosting</dt><dd>The company hosting this site may keep basic visit records, such as IP addresses.</dd></div></dl></div></section>
+</div>
+
 <div class="page" data-page="token" hidden>
   <section class="dark title"><div class="in"><svg aria-hidden="true"><use href="#q"/></svg><h1 tabindex="-1">The Inqavo token</h1><p class="lead">A token is planned. Launch details are coming soon, and this page is where they’ll appear.</p></div></section>
   <section class="orange call"><div class="in"><div><h2>There is no contract address yet</h2><p class="lead">Any Inqavo token you see for sale today isn’t ours. Don’t send funds to anyone offering early access.</p></div></div></section>
@@ -85,32 +133,39 @@
     <div><h2>Launch sheet</h2><p class="lead">Each line will be filled in when it’s confirmed.</p></div>
     <dl class="sheet"><div><dt>Network</dt><dd>Ink (planned)</dd></div><div><dt>Name and symbol</dt><dd>Coming soon</dd></div><div><dt>Total supply</dt><dd>Coming soon</dd></div><div><dt>Allocation and fees</dt><dd>Coming soon</dd></div><div><dt>Launch date</dt><dd>Coming soon</dd></div><div><dt>Contract address</dt><dd>Not published</dd></div></dl>
   </div></section>
-  <section class="white"><div class="in"><h2>Good to know</h2><p class="lead" style="margin-top:16px">You don’t need a token to use the payment check. Nothing on this page is an offer to sell or a promise of value. Tokens can lose all their value.</p></div></section>
+  <section class="white"><div class="in"><h2>Good to know</h2><p class="lead" style="margin-top:16px">You don’t need a token to use Inqavo’s tools. Nothing on this page is an offer to sell or a promise of value. Tokens can lose all their value.</p></div></section>
 </div>
 
 <div class="page" data-page="about" hidden>
   <section class="dark title"><div class="in"><svg aria-hidden="true"><use href="#q"/></svg><h1 tabindex="-1">About Inqavo</h1><p class="lead">An independent project that helps people on Ink compare what they were told with what is really there.</p></div></section>
   <section class="paper"><div class="in"><h2>Clear about the limits</h2><div class="two">
-    <div><h3>What a check is built to show</h3><ul><li>Whether the address and amount match your order</li><li>Whether a promise matches public blockchain data</li><li>Which transaction the result came from</li></ul></div>
+    <div><h3>What a check is built to show</h3><ul><li>Whether the address and amount match your order</li><li>Whether a wallet is within a promised limit right now</li><li>Whether a token’s owner can still change it</li></ul></div>
     <div><h3>What it can’t tell you</h3><ul><li>Whether a token is safe or will hold its value</li><li>Who is behind a wallet</li><li>What a creator will do next</li></ul></div></div></div></section>
   <section class="dark"><div class="in"><h2>Roadmap</h2><ol class="three">
-    <li><span>Now</span><h3>Website preview</h3><p>Payment comparison, wallet connection and sample promise records.</p></li>
-    <li><span>Next</span><h3>Ink token lookup</h3><p>Paste a token address to see its owner, supply, top holders and liquidity.</p></li>
-    <li><span>After that</span><h3>Live promise records</h3><p>Creators record promises and Inqavo checks them. Token details will be announced separately.</p></li></ol></div></section>
+    <li><span>Now</span><h3>Free checking tools</h3><p>Payment check, token lookup, holding check and promise builder.</p></li>
+    <li><span>Next</span><h3>Recorded promises</h3><p>Creators sign a promise with their wallet, and it gets a public page.</p></li>
+    <li><span>After that</span><h3>Ongoing checks</h3><p>Inqavo rechecks recorded promises and shows when one is kept or broken.</p></li></ol></div></section>
   <section class="white"><div class="in split" style="align-items:start"><h2>Questions</h2><div>
     <details open><summary>What happens when I connect a wallet?</summary><p>Your wallet shares your public address, network and balance with this page. Connecting can’t move funds.</p></details>
+    <details><summary>Where does the token data come from?</summary><p>It’s read directly from Ink’s public network when you press the button. Each live result shows the block it was read at.</p></details>
     <details><summary>Will Inqavo ask for my recovery phrase?</summary><p>No. Never type it into any website, including this one.</p></details>
     <details><summary>Is Inqavo run by Ink or Kraken?</summary><p>No. Inqavo is independent and isn’t affiliated with either.</p></details>
     <details><summary>When does the token launch?</summary><p>There’s no date yet. Details will appear on the token page.</p></details></div></div></section>
 </div>
 </main>
 
-<footer><div class="in"><a class="logo" href="#home"><svg aria-hidden="true"><use href="#q"/></svg>Inqavo</a><ul><li><a href="#check">Payment check</a></li><li><a href="#promises">Promises</a></li><li><a href="#token">Token</a></li><li><a href="#about">About</a></li></ul><p>An independent project. Not affiliated with Ink or Kraken.</p></div></footer>
+<footer><div class="in"><div class="fb"><a class="logo" href="#home"><svg aria-hidden="true"><use href="#q"/></svg>Inqavo</a><p>Proof before you sign.</p></div>
+  <div><h3>Tools</h3><ul><li><a href="#check">Payment check</a></li><li><a href="#lookup">Token lookup</a></li><li><a href="#promises">Promises</a></li></ul></div>
+  <div><h3>Learn</h3><ul><li><a href="#guides">Guides</a></li><li><a href="#about">About</a></li></ul></div>
+  <div><h3>Project</h3><ul><li><a href="#token">Our token</a></li><li><a href="#privacy">Privacy</a></li></ul></div>
+  <p class="fine">An independent project. Not affiliated with Ink or Kraken. Nothing here is financial advice.</p></div></footer>
 
 <dialog id="dlg" aria-labelledby="dt"><header><h2 id="dt">Connect wallet</h2><button id="shut" type="button">Close</button></header>
   <div id="off"><p>Inqavo will see your public address, network and balance. It can’t move your funds.</p><div id="list"></div><p id="none" hidden style="margin-top:16px">No wallet was found here. Open this site in a browser with a wallet extension, or in your wallet app’s own browser.</p></div>
   <div id="on" hidden><dl><div><dt>Address</dt><dd id="wa"></dd></div><div><dt>Network</dt><dd id="wn"></dd></div><div><dt>Balance</dt><dd id="wb"></dd></div></dl><div class="row"><button class="btn" id="sw" type="button">Switch to Ink</button><button class="btn line" id="cp" type="button">Copy address</button><button class="btn line" id="bye" type="button">Disconnect</button></div></div>
   <p id="msg" role="status"></p></dialog>
+<script src="chain.js"></script>
+<script src="live.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
