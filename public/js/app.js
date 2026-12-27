@@ -75,7 +75,7 @@ async function runCheck(sec, address, full, mine) {
     if (r.none) { roll.innerHTML = nothing(r); card.innerHTML = full ? '' : '<h2>No verdict on this one</h2><p>Paste another coin above and we’ll check it.</p>'; return; }
     roll.innerHTML = receipt(r);
     card.innerHTML = report(r) + `<div class="acts">${full ? '<button class="btn blue" id="share">Share the receipt</button>' : `<a class="btn blue" href="#/coin/${r.address}">Open its page</a>`}<a class="btn plain" href="#/practice/${r.address}">Try it with play money</a></div>` + (full ? tradeBox(r) : '');
-    if (full) { $('#share').onclick = async () => give(await receiptImage(r, money), `hock-${r.address.slice(2, 8)}.png`, `${r.coin.symbol}: ${money(r.paper)} on paper, ${money(r.real)} for real`); wireTrade(r); }
+    if (full) { $('#share').onclick = async () => give(await receiptImage(r, money), `pawnky-${r.address.slice(2, 8)}.png`, `${r.coin.symbol}: ${money(r.paper)} on paper, ${money(r.real)} for real`); wireTrade(r); }
   } catch (x) { if (mine()) roll.innerHTML = `<article class="receipt"><h3>Printer jam</h3><hr><p>${e(plain(x))}</p><p><button class="btn small" id="again">Try again</button></p></article>`, $('#again').onclick = () => runCheck(sec, address, full, mine); }
 }
 
@@ -112,7 +112,7 @@ function wireTrade(r) {
 }
 
 // ---------- pages
-const BALLS = `<svg class="balls" viewBox="0 0 120 190" aria-hidden="true"><path d="M60 0v112M18 46h84M18 46v14M102 46v14" stroke="#0d1b6b" stroke-width="8" fill="none"/>${[[18, 78, 18], [102, 78, 18], [60, 138, 27]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffc91f"/><path d="M${x} ${y + r}a${r} ${r} 0 0 0 0 ${-2 * r}a${r * 1.25} ${r * 1.25} 0 0 1 0 ${2 * r}" fill="#d99400"/><circle cx="${x - r * 0.35}" cy="${y - r * 0.4}" r="${r * 0.2}" fill="#fff8e6"/>`).join('')}</svg>`;
+const BALLS = `<svg class="balls" viewBox="0 0 120 190" aria-hidden="true"><path d="M60 0v98M18 46h84M18 46v14M102 46v14" stroke="#0d1b6b" stroke-width="8" fill="none"/>${[[18, 78, 18], [102, 78, 18], [60, 138, 27]].map(([x, y, r]) => `${x === 60 ? '<path d="M60 84C64 106 87 121 87 138A27 27 0 0 1 33 138C33 121 56 106 60 84Z" fill="#ffc91f"/>' : `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffc91f"/>`}<path d="M${x} ${y + r}a${r} ${r} 0 0 0 0 ${-2 * r}a${r * 1.25} ${r * 1.25} 0 0 1 0 ${2 * r}" fill="#d99400"/><circle cx="${x - r * 0.35}" cy="${y - r * 0.4}" r="${r * 0.2}" fill="#fff8e6"/>`).join('')}</svg>`;
 const STEP = [
   ['We buy a little', 'We copy Ink as it is this second and buy $25 of the coin on the copy. No real money moves.', '<rect x="30" y="30" width="110" height="80" rx="8" fill="#7fd0ff"/><rect x="60" y="50" width="110" height="80" rx="8" fill="#ffc91f"/><circle cx="115" cy="90" r="24" fill="#0d1b6b"/><circle cx="115" cy="90" r="12" fill="#fff8e6"/>'],
   ['We try to sell it', 'In the next block we sell all of it. Coins built to trap you fail here, whatever their website says.', '<path d="M30 130V60h120v70z" fill="#ff9ec4"/><path d="M20 60h140l-14-30H34z" fill="#f23d1f"/><rect x="74" y="80" width="34" height="50" fill="#0d1b6b"/><circle cx="160" cy="112" r="18" fill="#ffc91f"/>'],
@@ -170,7 +170,7 @@ function walletPage(a, mine) {
 }
 
 // ---------- play money
-const START = 10000, KEY = 'hock-play';
+const START = 10000, KEY = 'pawnky-play';
 const monday = (t = new Date()) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); };
 function book() {
   let b; try { b = JSON.parse(localStorage.getItem(KEY)); } catch { /* start fresh */ }
@@ -231,14 +231,14 @@ function windowPage(d, mine) {
   $$('[data-d]').forEach((b) => { b.onclick = () => { location.hash = '#/window' + (b.dataset.d ? '/' + b.dataset.d : ''); }; });
   const w = new Window($('#art')), note = () => { if (mine()) $('#n').textContent = `${w.trades.toLocaleString('en')} trades across ${w.pools.size.toLocaleString('en')} pools`; };
   if (past) pastDay(w, when, note, mine).then(() => { if (mine() && !w.trades) $('#n').textContent = 'We couldn’t load that day. Try again in a minute.'; }).catch((x) => { if (mine()) $('#n').textContent = plain(x); }); else live(w, note, mine);
-  $('#save').onclick = () => $('#art').toBlob((b) => give(b, `hock-window-${d || iso(Date.now())}.png`, 'Trades on Ink, painted'));
+  $('#save').onclick = () => $('#art').toBlob((b) => give(b, `pawnky-window-${d || iso(Date.now())}.png`, 'Trades on Ink, painted'));
 }
 
 // ---------- getting around
 function route() {
   const me = ++visit, mine = () => me === visit, [, page = '', arg = ''] = location.hash.split('/'), a = C.isAddr(arg) ? arg.toLowerCase() : null;
   $$('nav a').forEach((x) => { const on = x.getAttribute('href') === `#/${page === 'coin' ? '' : page}`; if (on) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
-  document.title = { wallet: 'Pockets · Hock', practice: 'Play money · Hock', window: 'The window · Hock', coin: 'Coin check · Hock' }[page] || 'Hock: what your coins would really fetch';
+  document.title = { wallet: 'Pockets · Pawnky', practice: 'Play money · Pawnky', window: 'The window · Pawnky', coin: 'Coin check · Pawnky' }[page] || 'Pawnky: what your coins would really fetch';
   if (page === 'coin' && a) coinPage(a, mine); else if (page === 'wallet') walletPage(a, mine); else if (page === 'practice') practice(a, mine).catch((x) => toast(plain(x))); else if (page === 'window') windowPage(/^\d{4}-\d\d-\d\d$/.test(arg) ? arg : '', mine); else home(mine);
 }
 addEventListener('hashchange', () => { route(); scrollTo(0, 0); main.focus({ preventScroll: true }); });

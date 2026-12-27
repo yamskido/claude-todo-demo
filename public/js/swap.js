@@ -1,4 +1,4 @@
-// Real swaps from the visitor's own wallet. Hock never holds funds or keys.
+// Real swaps from the visitor's own wallet. Pawnky never holds funds or keys.
 import * as C from './chain.js';
 export let me = null;
 const eth = () => window.ethereum;

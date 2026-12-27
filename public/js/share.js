@@ -14,7 +14,7 @@ export async function receiptImage(r, money) {
   g.font = '500 31px Mono'; g.fillText('Would really fetch', 195, 645); g.font = '128px Bowlby'; g.fillText(money(r.real), 188, 785, 700);
   g.setLineDash([]); const ok = r.stamp === 'Good as cash'; g.save(); g.translate(540, 955); g.rotate(-0.1); g.font = '66px Bowlby'; const w = g.measureText(r.stamp).width; g.strokeStyle = g.fillStyle = ok ? '#0b6b3a' : '#f23d1f'; g.lineWidth = 11; g.beginPath(); g.roundRect(-w / 2 - 34, -72, w + 68, 116, 20); g.stroke(); g.textAlign = 'center'; g.fillText(r.stamp, 0, 12); g.restore();
   g.fillStyle = '#0d1b6b'; g.font = '500 24px Mono'; g.fillText(`Ink block ${r.block}`, 195, 1120);
-  g.fillStyle = '#ffc91f'; g.font = '54px Bowlby'; g.fillText('Hock', 140, 1290); g.fillStyle = '#fff'; g.font = '500 28px Mono'; g.textAlign = 'right'; g.fillText('What would yours fetch?', 940, 1284);
+  g.fillStyle = '#ffc91f'; g.font = '54px Bowlby'; g.fillText('Pawnky', 140, 1290); g.fillStyle = '#fff'; g.font = '500 28px Mono'; g.textAlign = 'right'; g.fillText('What would yours fetch?', 940, 1284);
   return new Promise((f) => c.toBlob(f, 'image/png'));
 }
 export async function give(blob, name, text) {

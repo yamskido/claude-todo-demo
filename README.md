@@ -1,6 +1,6 @@
-# Hock
+# Pawnky
 
-Paste a coin on Ink and see what it would really fetch. "Hock" is a working name.
+Paste a coin on Ink and see what it would really fetch.
 
 It's a static site: no server, no database, no API keys. The browser talks straight to Ink's public RPC.
 
@@ -24,6 +24,10 @@ It's a static site: no server, no database, no API keys. The browser talks strai
 ## Put it online
 
 Upload `public/` to any static host. On Cloudflare Pages: no build command, output directory `public`. `_headers` sets the security policy.
+
+## Logo
+
+In `public/brand/`: the classic pawnbroker's three balls, with the middle one as a drop of ink. `logo.svg` for light backgrounds, `logo-on-dark.svg` for dark ones, `profile-800.png` for social profiles.
 
 ## Good to know
 
