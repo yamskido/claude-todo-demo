@@ -23,7 +23,7 @@ It's a static site: no server, no database, no API keys. The browser talks strai
 
 ## Put it online
 
-Upload `public/` to any static host. On Cloudflare Pages: no build command, output directory `public`. `_headers` sets the security policy.
+Upload `public/` to any static host. On Cloudflare Pages: no build command, output directory `public`. `_headers` sets the security policy there; `vercel.json` does the same on Vercel, so change both together.
 
 ## Logo
 
