@@ -38,8 +38,8 @@ function wireAsk() {
       b.disabled = true; let a = v;
       if (!C.isAddr(v)) {
         const hits = (await K.coinBook()).coins.filter((c) => c.symbol.toLowerCase() === v.toLowerCase()), hit = hits[0];
-        if (hits.length > 1) { err.innerHTML = `${hits.length} coins use that ticker. Which one? ${hits.map((c) => `<a href="#/coin/${c.address}">${e(c.name)} (${cut(c.address)})</a>`).join(', ')}`; return; }
-        if (!hit) { err.textContent = v ? 'We don’t know that ticker. Paste the coin’s address instead.' : 'Paste an address first.'; return; }
+        if (hits.length > 1) { replay(err, 'told'); err.innerHTML = `${hits.length} coins use that ticker. Which one? ${hits.map((c) => `<a href="#/coin/${c.address}">${e(c.name)} (${cut(c.address)})</a>`).join(', ')}`; return; }
+        if (!hit) { replay(f.addr, 'no'); err.textContent = v ? 'We don’t know that ticker. Paste the coin’s address instead.' : 'Paste an address first.'; return; }
         a = hit.address;
       }
       const code = await C.rpc('eth_getCode', [a, 'latest']);
@@ -49,20 +49,26 @@ function wireAsk() {
   };
 }
 const DRIP = '<svg class="drip" viewBox="0 0 100 130" aria-hidden="true"><path d="M9.5 4H90.5A5.5 5.5 0 0 1 90.5 15H9.5A5.5 5.5 0 0 1 9.5 4ZM15.5 12h7v16h-7zM77.5 12h7v16h-7zM46.5 12h7v32h-7z"/><circle cx="19" cy="41" r="15"/><circle cx="81" cy="41" r="15"/><path class="drop" d="M50 32C53 50.1 71.5 61.7 71.5 75A21.5 21.5 0 0 1 28.5 75C28.5 61.7 47 50.1 50 32Z"/></svg>';
-const waiting = (t) => `<div class="receipt wait">${DRIP}<b>${e(t)}…</b><p>This takes a few seconds. We’re running real trades on a copy of Ink.</p></div>`;
+const waiting = (t) => `<div class="receipt wait">${DRIP}<b>${e(t)}…</b><span class="feed" aria-hidden="true"></span><p>This takes a few seconds. We’re running real trades on a copy of Ink.</p></div>`;
+/** Change the loading message without restarting the drip. */
+const wait = (el, t) => { const b = $('.wait b', el); if (b) tell(b, t + '…'); else el.innerHTML = waiting(t); };
 const desk = (id, extra = '') => `<section class="band counter" id="${id}"><div class="in desk"><div><div class="slot"></div><div class="roll">${waiting('Warming up the printer')}</div></div><div class="card">${extra}</div></div></section>`;
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-/** Run the number up to its value. The exact figure is always what's left on the page. */
-function countUp(el, to) {
-  const end = money(to); if (still.matches || !(to > 0)) return;
-  const t0 = performance.now() + 700, len = 900;
-  el.setAttribute('aria-label', end); el.textContent = money(0);
-  const go = (t) => { const k = Math.min(1, Math.max(0, (t - t0) / len)); el.textContent = k === 1 ? end : money(to * (1 - (1 - k) ** 3)); if (k < 1 && el.isConnected) requestAnimationFrame(go); };
+/** Roll a number from one value to another. The exact figure is always what's left on the page. */
+function roll(el, from, to, { wait = 0, len = 900, show = money } = {}) {
+  const end = show(to); el.textContent = end;
+  if (still.matches || from === to || !Number.isFinite(from + to)) return;
+  const t0 = performance.now() + wait;
+  el.setAttribute('aria-label', end); el.textContent = show(from);
+  const go = (t) => { const k = Math.min(1, Math.max(0, (t - t0) / len)); el.textContent = k === 1 ? end : show(from + (to - from) * (1 - (1 - k) ** 3)); if (k < 1 && el.isConnected) requestAnimationFrame(go); };
   requestAnimationFrame(go);
 }
+/** Replay a one-off CSS animation. */
+const replay = (el, name) => { el.classList.remove(name); void el.offsetWidth; el.classList.add(name); };
+const tell = (el, t) => { el.textContent = t; replay(el, 'told'); };
 const seen = 'IntersectionObserver' in window && new IntersectionObserver((l) => l.forEach((x) => { if (x.isIntersecting) { x.target.classList.add('here'); seen.unobserve(x.target); } }), { rootMargin: '0px 0px -8% 0px' });
-const reveal = () => $$('.rv', main).forEach((el) => (seen && !still.matches ? seen.observe(el) : el.classList.add('here')));
+const reveal = () => $$('.rv, .panel', main).forEach((el) => (seen && !still.matches ? seen.observe(el) : el.classList.add('here')));
 
 function receipt(r) {
   const c = r.coin;
@@ -80,16 +86,16 @@ function report(r) {
 const nothing = (r) => `<article class="receipt"><h3>${r.coin ? e(r.coin.symbol) : 'Not a coin'}</h3><hr><p>${r.blind ? 'This coin trades in pools we can’t read yet, so we can’t price it. That says nothing bad about the coin.' : r.none === 'pool' ? 'We found no Uniswap pool on Ink that will take this coin. It may trade somewhere we don’t look, so this isn’t proof it’s worthless.' : 'There’s no coin at this address on Ink. Check it was copied in full.'}</p><div class="stamp">${r.blind ? 'Can’t say' : 'No offer'}</div></article>`;
 
 async function runCheck(sec, address, full, mine) {
-  const roll = $('.roll', sec), card = $('.card', sec);
+  const paper = $('.roll', sec), card = $('.card', sec);
   try {
-    const r = await K.checkCoin(address, hold, (t) => { if (mine()) roll.innerHTML = waiting(t); });
+    const r = await K.checkCoin(address, hold, (t) => { if (mine()) wait(paper, t); });
     if (!mine()) return;
-    roll.classList.remove('print'); void roll.offsetWidth; roll.classList.add('print');
-    if (r.none) { roll.innerHTML = nothing(r); card.innerHTML = full ? '' : '<h2>No verdict on this one</h2><p>Paste another coin above and we’ll check it.</p>'; return; }
-    roll.innerHTML = receipt(r); countUp($('.fetch', roll), r.real);
+    replay(paper, 'print');
+    if (r.none) { paper.innerHTML = nothing(r); card.innerHTML = full ? '' : '<h2>No verdict on this one</h2><p>Paste another coin above and we’ll check it.</p>'; return; }
+    paper.innerHTML = receipt(r); roll($('.fetch', paper), 0, r.real, { wait: 700 });
     card.innerHTML = report(r) + `<div class="acts">${full ? '<button class="btn blue" id="share">Share the receipt</button>' : `<a class="btn blue" href="#/coin/${r.address}">Open its page</a>`}<a class="btn plain" href="#/practice/${r.address}">Try it with play money</a></div>` + (full ? tradeBox(r) : '');
     if (full) { $('#share').onclick = async () => give(await receiptImage(r, money), `pawnky-${r.address.slice(2, 8)}.png`, `${r.coin.symbol}: ${money(r.paper)} on paper, ${money(r.real)} for real`); wireTrade(r); }
-  } catch (x) { if (mine()) roll.innerHTML = `<article class="receipt"><h3>Printer jam</h3><hr><p>${e(plain(x))}</p><p><button class="btn small" id="again">Try again</button></p></article>`, $('#again').onclick = () => runCheck(sec, address, full, mine); }
+  } catch (x) { if (mine()) paper.innerHTML = `<article class="receipt"><h3>Printer jam</h3><hr><p>${e(plain(x))}</p><p><button class="btn small" id="again">Try again</button></p></article>`, $('#again').onclick = () => runCheck(sec, address, full, mine); }
 }
 
 // ---------- real swaps
@@ -110,17 +116,17 @@ function wireTrade(r) {
     try {
       if (!S.me) { await S.connect(); reset(); return; }
       if (plan && Date.now() - plan.at < 45000) {
-        const hash = await S.send(plan.txs, (t) => { q.textContent = t; });
+        const hash = await S.send(plan.txs, (t) => tell(q, t));
         q.innerHTML = `Done. <a href="${C.EXPLORER}/tx/${e(hash)}" target="_blank" rel="noopener">See it on Ink</a>`; f.amt.value = ''; reset(); return;
       }
       const amount = parse(f.amt.value.trim(), side === 'buy' ? 18 : r.coin.decimals);
-      if (!amount) { q.textContent = 'Type an amount first.'; return; }
-      q.textContent = 'Rehearsing on a copy of Ink…';
+      if (!amount) { replay(f.amt, 'no'); tell(q, 'Type an amount first.'); return; }
+      tell(q, 'Rehearsing on a copy of Ink…');
       plan = { ...await S.prepare(r.coin, r.routes, side, amount), at: Date.now() };
       const show = (n) => (side === 'buy' ? `${count(K.units(n, r.coin.decimals))} ${r.coin.symbol}` : `${count(K.units(n, 18))} ETH`);
-      q.textContent = `Rehearsal passed. You get about ${show(plan.out)}, never less than ${show(plan.min)}.${plan.txs.length > 1 ? ` Your wallet will ask ${plan.txs.length} times.` : ''}`;
+      tell(q, `Rehearsal passed. You get about ${show(plan.out)}, never less than ${show(plan.min)}.${plan.txs.length > 1 ? ` Your wallet will ask ${plan.txs.length} times.` : ''}`);
       go.textContent = 'Swap for real';
-    } catch (x) { plan = null; reset(); q.textContent = plain(x); } finally { go.disabled = false; }
+    } catch (x) { plan = null; reset(); tell(q, plain(x)); } finally { go.disabled = false; }
   };
 }
 
@@ -132,12 +138,12 @@ const STEP = [
 ];
 function home(mine) {
   main.innerHTML = `<div id="sample"><section class="band front"><div class="in shop">
-    <div><h1>What would your coins really fetch?</h1><p class="lead">The price on the chart isn’t what you’d get. Paste a coin. We’ll test-sell it on a copy of Ink and print you the honest number.</p>${askForm()}</div>
+    <div class="hero"><h1>${'What would your coins really fetch?'.split(' ').map((w, i) => `<span style="animation-delay:${i * 0.07}s">${w}</span>`).join(' ')}</h1><p class="lead">The price on the chart isn’t what you’d get. Paste a coin. We’ll test-sell it on a copy of Ink and print you the honest number.</p>${askForm()}</div>
     <div class="printer"><div class="slot"></div><div class="roll">${waiting('Warming up the printer')}</div></div></div></section>
     <section class="band soft"><div class="in card wide"><h2>The report card</h2><p>It lands with the receipt.</p></div></section></div>
     <section class="band"><div class="in"><div class="rv"><h2>On the rail</h2><p>Coins people keep trading on Ink. The tag says what $1,000 of each would really fetch.</p></div><div class="tags" id="tags"></div></div></section>
     <section class="band soft"><div class="in"><h2 class="rv">How we know</h2><div class="steps">${STEP.map(([h, p, g]) => `<div class="rv"><svg viewBox="0 0 80 80" aria-hidden="true">${g}</svg><h3>${h}</h3><p>${p}</p></div>`).join('')}</div></div></section>
-    <section class="band night"><div class="in split"><div class="rv"><h2>Ink, painted live</h2><p>Every disc is a pool. Every trade makes it grow. Leave it open and watch the market move.</p><p class="tally" id="artnote">Waiting for trades</p><a class="btn light" href="#/window">Open the window</a></div><div class="glass"><canvas id="art" role="img" aria-label="Living artwork made from trades happening on Ink"></canvas></div></div></section>
+    <section class="band night"><div class="in split"><div class="rv"><h2>Ink, painted live</h2><p>Every disc is a pool. Every trade makes it grow. Leave it open and watch the market move.</p><p class="tally live" id="artnote">Waiting for trades</p><a class="btn light" href="#/window">Open the window</a></div><div class="glass"><canvas id="art" role="img" aria-label="Living artwork made from trades happening on Ink"></canvas></div></div></section>
     <section class="band"><div class="in duo"><a class="rv" href="#/wallet"><h3>Turn out your pockets</h3><p>Paste a wallet. See what it’s worth on paper, what it would fetch, and its life on Ink as a comic strip.</p><span>Check a wallet</span></a><a class="rv" href="#/practice"><h3>Play money, real prices</h3><p>Start each week with $10,000 that isn’t real. Every trade fills at the price you’d truly get, fees and all.</p><span>Open the ledger</span></a></div></section>`;
   wireAsk();
   const w = new Window($('#art')); live(w, () => { $('#artnote').textContent = `${w.trades.toLocaleString('en')} trades and counting`; }, mine);
@@ -157,27 +163,28 @@ function coinPage(a, mine) {
   wireAsk(); runCheck($('#coin'), a, true, mine);
 }
 
-const guy = (x, y, s, mood, line = '#0d1b6b') => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-14 30v26h-9M14 30v26h9M-32 4l-16 ${mood === 'up' ? -20 : 14}M32 4l16 ${mood === 'up' ? -20 : 14}" stroke="${line}" stroke-width="7" fill="none" stroke-linecap="round"/><circle r="35" fill="#ffc91f" stroke="${line}" stroke-width="6"/><path d="M0 32a32 32 0 0 0 0-64 40 40 0 0 1 0 64" fill="#d99400"/>${mood === 'zz' ? '<path d="M-17-4h11M5-4h11" stroke="#0d1b6b" stroke-width="5"/>' : '<circle cx="-11" cy="-6" r="5" fill="#0d1b6b"/><circle cx="11" cy="-6" r="5" fill="#0d1b6b"/>'}<path d="${mood === 'sad' ? 'M-12 17q12-13 24 0' : 'M-13 8q13 17 26 0'}" stroke="#0d1b6b" stroke-width="5" fill="none" stroke-linecap="round"/></g>`;
+const guy = (x, y, s, mood, line = '#0d1b6b') => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-14 30v26h-9M14 30v26h9" stroke="${line}" stroke-width="7" fill="none" stroke-linecap="round"/><g class="body ${mood}"><g stroke="${line}" stroke-width="7" stroke-linecap="round"><path class="arm" d="M-32 4l-16 ${mood === 'up' ? -20 : 14}"/><path class="arm r" d="M32 4l16 ${mood === 'up' ? -20 : 14}"/></g><circle r="35" fill="#ffc91f" stroke="${line}" stroke-width="6"/><path d="M0 32a32 32 0 0 0 0-64 40 40 0 0 1 0 64" fill="#d99400"/>${mood === 'zz' ? '<path d="M-17-4h11M5-4h11" stroke="#0d1b6b" stroke-width="5"/>' : '<circle cx="-11" cy="-6" r="5" fill="#0d1b6b"/><circle cx="11" cy="-6" r="5" fill="#0d1b6b"/>'}<path d="${mood === 'sad' ? 'M-12 17q12-13 24 0' : 'M-13 8q13 17 26 0'}" stroke="#0d1b6b" stroke-width="5" fill="none" stroke-linecap="round"/></g></g>`;
 const panel = (bg, text, art, wide, fit = 'xMidYMax slice') => `<div class="panel ${wide ? 'w' : ''}" style="background:${bg}"><p>${text}</p><svg viewBox="0 0 400 210" preserveAspectRatio="${fit}" aria-hidden="true">${art}</svg></div>`;
 function comic(s, p) {
   const m = { month: 'long', year: 'numeric' }, max = Math.max(...s.steps, 1), out = [];
   out.push(panel('#e3e9ff', `${day(s.first)}. Our hero steps onto Ink.`, `<circle cx="330" cy="40" r="26" fill="#ffffff"/><path d="M0 165h400v45H0z" fill="#1433c4"/><path d="M0 165h170v-22H0z" fill="#0d1b6b"/>${guy(120, 84, 1, 'up')}`, true));
-  out.push(panel('#f1f3fa', `By now: ${s.total.toLocaleString('en')} transactions. Here’s when they happened.`, `${s.steps.map((n, i) => `<rect x="${14 + i * 10.4}" y="${205 - (n / max) * 130}" width="8" height="${(n / max) * 130 + 5}" fill="${n === max ? '#ffc91f' : '#1433c4'}"/>`).join('')}`, true, 'none'));
-  out.push(panel('#f1f3fa', `The busy patch: ${s.busy.n} transactions around ${day(s.busy.from, m)}.`, `${[[60, 150], [320, 60], [340, 150], [70, 60], [200, 25]].map(([x, y]) => `<rect x="${x - 20}" y="${y - 14}" width="40" height="28" fill="#ffffff" stroke="#0d1b6b" stroke-width="5" transform="rotate(${x % 40 - 20} ${x} ${y})"/>`).join('')}${guy(200, 120, 1.15, 'up')}`));
-  out.push(panel('#0d1b6b', s.quiet ? `Then silence. Nothing from ${day(s.quiet.from, m)} to ${day(s.quiet.to, m)}.` : 'No long naps. Not one quiet stretch.', `<circle cx="320" cy="50" r="30" fill="#ffffff"/><circle cx="334" cy="42" r="26" fill="#0d1b6b"/><path d="M0 178h400v32H0z" fill="#1433c4"/><path d="M225 60h26l-26 28h26M270 20h36l-36 38h36" stroke="#8ea2f5" stroke-width="8" fill="none"/>${guy(170, 118, 1, s.quiet ? 'zz' : 'up', '#8ea2f5')}`));
-  out.push(panel('#e3e9ff', `Most ETH in hand: ${count(s.rich.eth)}, in ${day(s.rich.at, m)}. Today: ${count(s.now)}.`, `<path d="M250 205V${205 - 140}h50v140zM320 205v-${Math.max(4, (140 * s.now) / (s.rich.eth || 1))}h50v${Math.max(4, (140 * s.now) / (s.rich.eth || 1))}z" fill="#ffffff" stroke="#0d1b6b" stroke-width="5"/>${guy(120, 128, 1.1, s.now < s.rich.eth / 2 ? 'sad' : 'up')}`));
+  out.push(panel('#f1f3fa', `By now: ${s.total.toLocaleString('en')} transactions. Here’s when they happened.`, `${s.steps.map((n, i) => `<rect class="grow" style="animation-delay:${(0.3 + i * 0.025).toFixed(3)}s" x="${14 + i * 10.4}" y="${205 - (n / max) * 130}" width="8" height="${(n / max) * 130 + 5}" fill="${n === max ? '#ffc91f' : '#1433c4'}"/>`).join('')}`, true, 'none'));
+  out.push(panel('#f1f3fa', `The busy patch: ${s.busy.n} transactions around ${day(s.busy.from, m)}.`, `${[[60, 150], [320, 60], [340, 150], [70, 60], [200, 25]].map(([x, y], i) => `<g class="float" style="animation-delay:${-i * 0.7}s"><rect x="${x - 20}" y="${y - 14}" width="40" height="28" fill="#ffffff" stroke="#0d1b6b" stroke-width="5" transform="rotate(${x % 40 - 20} ${x} ${y})"/></g>`).join('')}${guy(200, 120, 1.15, 'up')}`));
+  out.push(panel('#0d1b6b', s.quiet ? `Then silence. Nothing from ${day(s.quiet.from, m)} to ${day(s.quiet.to, m)}.` : 'No long naps. Not one quiet stretch.', `<circle cx="320" cy="50" r="30" fill="#ffffff"/><circle cx="334" cy="42" r="26" fill="#0d1b6b"/><path d="M0 178h400v32H0z" fill="#1433c4"/><path class="zz" d="M225 60h26l-26 28h26M270 20h36l-36 38h36" stroke="#8ea2f5" stroke-width="8" fill="none"/>${guy(170, 118, 1, s.quiet ? 'zz' : 'up', '#8ea2f5')}`));
+  out.push(panel('#e3e9ff', `Most ETH in hand: ${count(s.rich.eth)}, in ${day(s.rich.at, m)}. Today: ${count(s.now)}.`, `<path class="grow slow" d="M250 205V${205 - 140}h50v140zM320 205v-${Math.max(4, (140 * s.now) / (s.rich.eth || 1))}h50v${Math.max(4, (140 * s.now) / (s.rich.eth || 1))}z" fill="#ffffff" stroke="#0d1b6b" stroke-width="5"/>${guy(120, 128, 1.1, s.now < s.rich.eth / 2 ? 'sad' : 'up')}`));
   if (p) out.push(`<div class="panel" style="grid-column:1/-1;min-height:0;background:#fff"><p style="font:700 clamp(20px,3vw,30px)/1.2 var(--sans);background:none">The end, for now: ${money(p.paper)} on paper, ${money(p.real)} for real.</p></div>`);
   return `<div class="comic">${out.join('')}</div><p>Drawn from ${s.steps.length} moments between the first transaction and now, so short bursts and naps may hide between frames.</p>`;
 }
+const busy = (t) => `<div class="busy">${DRIP}<p>${e(t)}…</p></div>`;
 function walletPage(a, mine) {
   if (!a) { main.innerHTML = `<section class="band page"><div class="in stack"><h1>Turn out your pockets</h1><p>Any wallet on Ink. We only look, so there’s nothing to connect or sign.</p>${askForm()}${S.me ? `<p><a class="btn" href="#/wallet/${S.me}">Check my wallet</a></p>` : ''}</div></section>`; return wireAsk(); }
-  main.innerHTML = `<section class="band page"><div class="in stack"><h1>${cut(a)}</h1><div id="pock" class="stack"><p>Turning out the pockets…</p></div></div></section><section class="band soft"><div class="in stack"><h2>The story so far</h2><div id="comic" class="stack"><p>Reading its history on Ink…</p></div></div></section>`;
-  let p, s; const draw = () => { if (s?.steps && mine()) $('#comic').innerHTML = comic(s, p); };
-  K.pockets(a, (t) => { if (mine()) $('#pock').innerHTML = `<p>${e(t)}…</p>`; }).then((r) => {
+  main.innerHTML = `<section class="band page"><div class="in stack"><h1>${cut(a)}</h1><div id="pock" class="stack">${busy('Turning out the pockets')}</div></div></section><section class="band soft"><div class="in stack"><h2>The story so far</h2><div id="comic" class="stack">${busy('Reading its history on Ink')}</div></div></section>`;
+  let p, s; const draw = () => { if (s?.steps && mine()) { $('#comic').innerHTML = comic(s, p); reveal(); } };
+  K.pockets(a, (t) => { if (mine()) tell($('#pock p'), t + '…'); }).then((r) => {
     if (!mine()) return; p = r;
-    $('#pock').innerHTML = `<div class="sum"><div>On paper<b class="${r.real < r.paper * 0.9 ? 'strike' : ''}">${money(r.paper)}</b></div><div>Would really fetch<b>${money(r.real)}</b></div></div>
-    <table><thead><tr><th>Coin</th><th>On paper</th><th>Would fetch</th></tr></thead><tbody><tr><td>ETH</td><td>${money(r.eth)}</td><td>${money(r.eth)}</td></tr>${r.items.map((x) => `<tr><td><a href="#/coin/${x.coin.address}">${e(x.coin.symbol)}</a></td><td>${x.busy ? 'Try later' : x.blind ? 'Can’t say' : x.paper == null ? 'No price' : money(x.paper)}</td><td>${x.busy ? 'Try later' : x.blind ? 'Can’t say' : x.real == null ? 'No offer' : money(x.real)}</td></tr>`).join('')}</tbody></table>
-    <p>We looked for the ${r.checked} coins that trade most on Ink, plus ETH. Each is priced as if sold on its own.</p>`; draw();
+    $('#pock').innerHTML = `<div class="sum"><div>On paper<b class="${r.real < r.paper * 0.9 ? 'strike' : ''}">${money(r.paper)}</b></div><div>Would really fetch<b id="real">${money(r.real)}</b></div></div>
+    <table class="deal"><thead><tr><th>Coin</th><th>On paper</th><th>Would fetch</th></tr></thead><tbody><tr><td>ETH</td><td>${money(r.eth)}</td><td>${money(r.eth)}</td></tr>${r.items.map((x) => `<tr><td><a href="#/coin/${x.coin.address}">${e(x.coin.symbol)}</a></td><td>${x.busy ? 'Try later' : x.blind ? 'Can’t say' : x.paper == null ? 'No price' : money(x.paper)}</td><td>${x.busy ? 'Try later' : x.blind ? 'Can’t say' : x.real == null ? 'No offer' : money(x.real)}</td></tr>`).join('')}</tbody></table>
+    <p>We looked for the ${r.checked} coins that trade most on Ink, plus ETH. Each is priced as if sold on its own.</p>`; roll($('#real'), 0, r.real, { wait: 250 }); $$('.deal tbody tr').forEach((x, i) => { x.style.animationDelay = `${Math.min(i, 14) * 0.05}s`; }); draw();
   }).catch((x) => { if (mine()) $('#pock').innerHTML = `<p>${e(plain(x))}</p>`; });
   K.story(a).then((r) => { if (!mine()) return; s = r; if (r.steps) draw(); else $('#comic').innerHTML = `<p>${r.partial ? 'This wallet’s early history isn’t available right now.' : 'This wallet has never sent a transaction on Ink, so there’s no story yet.'}</p>`; }).catch((x) => { if (mine()) $('#comic').innerHTML = `<p>${e(plain(x))}</p>`; });
 }
@@ -198,6 +205,7 @@ async function practice(a, mine) {
   let list = d.coins.filter((c) => c.address !== C.ADDR.weth && !/usd/i.test(c.symbol));
   if (a && !list.some((c) => c.address === a)) { const [c] = await C.readCoins([a]).catch(() => []); if (!mine()) return; if (c) list = [c, ...list]; }
   sel.innerHTML = list.map((c) => `<option value="${c.address}" ${c.address === a ? 'selected' : ''}>${e(c.symbol)} · ${e(c.name.slice(0, 28))}</option>`).join('');
+  let was = null, fresh = null;
   const cache = {}, routesOf = async (c) => (cache[c.address] ??= await K.price(c));
   const sellValue = async (x) => { const p = await routesOf(x); if (!p.routes.length) return 0; return (await K.worth(p.routes, x.address, [BigInt(x.amt)], (await K.eth()).usd))[0]; };
   const coinOf = (x) => ({ ...x, supply: BigInt(x.supply) });
@@ -207,12 +215,16 @@ async function practice(a, mine) {
       const total = b.cash + (vals ? vals.reduce((s, v) => s + (v ?? 0), 0) : pos.reduce((s, x) => s + x.cost, 0)), diff = total - START;
       if (vals && !vals.includes(null)) { const n = book(); if (n.log.length === b.log.length) { n.worth = total; keep(n); } }
       $('#worth').innerHTML = `<div>${vals ? 'If you sold up now' : 'Working it out'}<b>${money(total)}</b></div><div>This week<b>${diff < 0 ? '−' : '+'}${money(Math.abs(diff))}</b></div><div>Cash<b>${money(b.cash)}</b></div>`;
-      $('#led').innerHTML = (pos.length ? `<table><thead><tr><th>Coin</th><th>Paid</th><th>Would fetch</th><th></th></tr></thead><tbody>${pos.map((x, i) => `<tr><td>${e(x.symbol)}</td><td>${money(x.cost)}</td><td>${vals ? money(vals[i]) : '…'}</td><td><button data-sell="${x.address}">Sell</button></td></tr>`).join('')}</tbody></table>` : '<p>Nothing on the books yet. Buy a coin and it shows up here with what it would fetch right now.</p>')
+      const now = [total, diff, b.cash], sign = (x) => (x < 0 ? '−' : '+') + money(Math.abs(x));
+      if (was) $$('#worth b').forEach((x, i) => roll(x, was[i], now[i], { len: 700, show: i === 1 ? sign : money }));
+      was = now;
+      $('#led').innerHTML = (pos.length ? `<table><thead><tr><th>Coin</th><th>Paid</th><th>Would fetch</th><th></th></tr></thead><tbody>${pos.map((x, i) => `<tr class="${x.address === fresh ? 'fresh' : ''}"><td>${e(x.symbol)}</td><td>${money(x.cost)}</td><td>${vals ? money(vals[i]) : '…'}</td><td><button data-sell="${x.address}">Sell</button></td></tr>`).join('')}</tbody></table>` : '<p>Nothing on the books yet. Buy a coin and it shows up here with what it would fetch right now.</p>')
         + (b.past.length ? `<h3 style="margin-top:28px">Past weeks</h3><table><tbody>${b.past.map((w) => `<tr><td>Week of ${day(w.week)}</td><td>${money(w.worth)}</td></tr>`).join('')}</tbody></table>` : '') + '<p style="margin-top:18px">Kept in this browser only. A fresh $10,000 lands every Monday.</p>';
+      fresh = null;
       $$('[data-sell]').forEach((t) => { t.onclick = async () => {
-        t.disabled = true; const x = b.pos[t.dataset.sell];
-        try { const v = await sellValue(coinOf(x)); const n = book(); if (!n.pos[x.address]) return; n.cash += v; delete n.pos[x.address]; n.log.push([Date.now(), 'sell', x.symbol, v]); keep(n); if (mine()) { fill.textContent = `Sold ${x.symbol} for ${money(v)}. You paid ${money(x.cost)}.`; draw(); } }
-        catch (y) { toast(plain(y)); t.disabled = false; }
+        t.disabled = true; t.closest('tr').classList.add('going'); const x = b.pos[t.dataset.sell];
+        try { const v = await sellValue(coinOf(x)); const n = book(); if (!n.pos[x.address]) return; n.cash += v; delete n.pos[x.address]; n.log.push([Date.now(), 'sell', x.symbol, v]); keep(n); if (mine()) { tell(fill, `Sold ${x.symbol} for ${money(v)}. You paid ${money(x.cost)}.`); draw(); } }
+        catch (y) { toast(plain(y)); t.disabled = false; t.closest('tr')?.classList.remove('going'); }
       }; });
     };
     paint(null);
@@ -222,14 +234,14 @@ async function practice(a, mine) {
   draw();
   $('#play').onsubmit = async (ev) => {
     ev.preventDefault(); const usd = Number($('#cash').value), c = list.find((x) => x.address === sel.value), btn = $('#play .btn');
-    if (!(usd > 0)) { fill.textContent = 'Type an amount above zero.'; return; }
-    if (usd > book().cash) { fill.textContent = `You only have ${money(book().cash)} in play money.`; return; }
+    if (!(usd > 0)) { replay($('#cash'), 'no'); tell(fill, 'Type an amount above zero.'); return; }
+    if (usd > book().cash) { replay($('#cash'), 'no'); tell(fill, `You only have ${money(book().cash)} in play money.`); return; }
     btn.disabled = true; fill.textContent = 'Asking the pools…';
     try {
       const p = await routesOf(c), q = p.routes.length ? await C.quoteBuys(p.routes, K.wei(usd, p.eth)) : [], got = q.reduce((m, r) => (r.out > m ? r.out : m), 0n);
       if (!got) { fill.textContent = 'No pool here would fill that. Try another coin or a smaller amount.'; return; }
       const b = book(), x = b.pos[c.address]; b.cash -= usd; b.pos[c.address] = { address: c.address, symbol: c.symbol, name: c.name, decimals: c.decimals, supply: String(c.supply), amt: String(BigInt(x?.amt || 0) + got), cost: (x?.cost || 0) + usd };
-      b.log.push([Date.now(), 'buy', c.symbol, usd]); keep(b); if (mine()) { fill.textContent = `Bought ${count(K.units(got, c.decimals))} ${c.symbol} at ${small(usd / K.units(got, c.decimals))} each.`; draw(); }
+      b.log.push([Date.now(), 'buy', c.symbol, usd]); keep(b); if (mine()) { fresh = c.address; tell(fill, `Bought ${count(K.units(got, c.decimals))} ${c.symbol} at ${small(usd / K.units(got, c.decimals))} each.`); draw(); }
     } catch (x) { fill.textContent = plain(x); } finally { btn.disabled = false; }
   };
 }
@@ -240,7 +252,7 @@ function windowPage(d, mine) {
   const when = d ? Date.parse(d + 'T00:00:00Z') : 0, past = when && when <= midnight(1);
   main.innerHTML = `<section class="band page"><div class="in stack"><h1>${past ? day(when, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : 'The window, right now'}</h1><p>${past ? 'Twelve seconds of trades from every hour of that day. Same day, same picture, for everyone.' : 'Every disc is a pool on Ink. Every trade makes it grow. Nobody decides how it ends up.'}</p>
   <div class="chips"><button data-d="" aria-pressed="${!past}">Live</button>${[1, 2, 3, 4, 5, 6].map((n) => `<button data-d="${iso(midnight(n))}" aria-pressed="${iso(midnight(n)) === d}">${day(midnight(n), { day: 'numeric', month: 'short', timeZone: 'UTC' })}</button>`).join('')}</div>
-  <div class="frame"><canvas id="art" role="img" aria-label="Artwork made of concentric discs, one for each trading pool"></canvas></div><div class="acts"><button class="btn" id="save">Save the picture</button></div><p id="n" role="status">Mixing the paint…</p></div></section>`;
+  <div class="frame"><canvas id="art" role="img" aria-label="Artwork made of concentric discs, one for each trading pool"></canvas></div><div class="acts"><button class="btn" id="save">Save the picture</button></div><p id="n" role="status" class="${past ? '' : 'live'}">Mixing the paint…</p></div></section>`;
   $$('[data-d]').forEach((b) => { b.onclick = () => { location.hash = '#/window' + (b.dataset.d ? '/' + b.dataset.d : ''); }; });
   const w = new Window($('#art')), note = () => { if (mine()) $('#n').textContent = `${w.trades.toLocaleString('en')} trades across ${w.pools.size.toLocaleString('en')} pools`; };
   if (past) pastDay(w, when, note, mine).then(() => { if (mine() && !w.trades) $('#n').textContent = 'We couldn’t load that day. Try again in a minute.'; }).catch((x) => { if (mine()) $('#n').textContent = plain(x); }); else live(w, note, mine);
@@ -253,10 +265,12 @@ function route() {
   $$('nav a').forEach((x) => { const on = x.getAttribute('href') === `#/${page === 'coin' ? '' : page}`; if (on) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
   document.title = { wallet: 'Pockets · Pawnky', practice: 'Play money · Pawnky', window: 'The window · Pawnky', coin: 'Coin check · Pawnky' }[page] || 'Pawnky: what your coins would really fetch';
   if (page === 'coin' && a) coinPage(a, mine); else if (page === 'wallet') walletPage(a, mine); else if (page === 'practice') practice(a, mine).catch((x) => toast(plain(x))); else if (page === 'window') windowPage(/^\d{4}-\d\d-\d\d$/.test(arg) ? arg : '', mine); else home(mine);
-  reveal(); main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter');
+  reveal(); replay(main, 'enter');
 }
 addEventListener('hashchange', () => { route(); scrollTo(0, 0); main.focus({ preventScroll: true }); });
 const wal = $('#connect'), label = () => { wal.textContent = S.me ? cut(S.me) : 'Connect wallet'; };
 wal.onclick = async () => { try { if (S.me) location.hash = `#/wallet/${S.me}`; else await S.connect(); } catch (x) { toast(plain(x)); } };
 addEventListener('wallet', label);
+const head = $('header'), lift = () => head.classList.toggle('up', scrollY > 8);
+addEventListener('scroll', lift, { passive: true }); lift();
 route();
