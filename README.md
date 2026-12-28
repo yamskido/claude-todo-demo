@@ -25,9 +25,9 @@ It's a static site: no server, no database, no API keys. The browser talks strai
 
 Upload `public/` to any static host. On Cloudflare Pages: no build command, output directory `public`. `_headers` sets the security policy there; `vercel.json` does the same on Vercel, so change both together.
 
-## Before launch
+## Coming soon page
 
-On Vercel, pawnky.xyz shows `coming-soon/` while previews show the full site. To launch, set `LAUNCHED=yes` in `scripts/build-site.sh` and publish to production.
+`LAUNCHED` in `scripts/build-site.sh` decides what the public address shows: `yes` for the full site, `no` for `coming-soon/`. Publish to production after changing it.
 
 ## Logo
 
