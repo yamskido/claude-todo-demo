@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pawnky: coming soon on Ink</title>
+<meta name="description" content="See what your coins would really fetch. Coming soon on Ink.">
+<meta name="theme-color" content="#ffffff">
+<link rel="canonical" href="https://pawnky.xyz/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pawnky.xyz/">
+<meta property="og:title" content="Pawnky: coming soon on Ink">
+<meta property="og:description" content="See what your coins would really fetch.">
+<meta property="og:image" content="https://pawnky.xyz/brand/x-banner-1500x500.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/brand/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+<style>
+@font-face{font-family:Archivo;src:url(/fonts/archivo.woff2) format("woff2");font-weight:100 900;font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;grid-template-rows:auto 1fr auto;background:#fff;color:#0b1444;font:17px/1.55 Archivo,system-ui,sans-serif;padding:0 max(5vw,20px)}
+header,main,footer{width:100%;max-width:1240px;margin-inline:auto}
+header{padding-block:28px}header img{display:block;height:42px;width:auto}
+main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,5vw,80px);align-items:center;padding-block:32px}
+h1{font-size:clamp(38px,4.6vw,64px);font-weight:750;line-height:1.06;letter-spacing:-.03em;margin:0;text-wrap:balance}
+p{margin:0;color:#525c85;max-width:44ch}h1+p{font-size:19px;margin-top:22px}
+.soon{display:flex;align-items:center;gap:12px;margin-top:32px;font-weight:700;font-size:20px;color:#1433c4}
+.soon svg{width:20px;height:28px;overflow:visible;fill:#1433c4}.soon path{transform-origin:50% 0;animation:drip 2.4s cubic-bezier(.5,0,.8,.4) infinite}
+@keyframes drip{0%{transform:scale(0)}40%,65%{transform:none;opacity:1}92%,to{transform:translateY(12px) scale(.85);opacity:0}}
+video{display:block;width:100%;aspect-ratio:16/9;border-radius:16px;background:#1433c4;box-shadow:0 24px 60px #0b144426}
+.in{animation:rise .8s cubic-bezier(.2,.8,.2,1) both}.late{animation-delay:.15s}@keyframes rise{from{opacity:0;transform:translateY(20px)}}
+:focus-visible{outline:3px solid #1433c4;outline-offset:4px}
+footer{padding-block:24px;font-size:15px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);align-content:center}header{padding-block:22px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header><img src="/brand/logo.svg" alt="Pawnky" width="183" height="42"></header>
+<main>
+  <div class="in">
+    <h1>What would your coins really fetch?</h1>
+    <p>Pawnky test-sells any coin on a copy of the chain and prints you the honest number.</p>
+    <p class="soon"><svg viewBox="28 32 44 65" aria-hidden="true"><path d="M50 32C53 50.1 71.5 61.7 71.5 75A21.5 21.5 0 0 1 28.5 75C28.5 61.7 47 50.1 50 32Z"/></svg>Coming soon on Ink</p>
+  </div>
+  <video class="in late" controls playsinline preload="metadata" poster="/poster.jpg" aria-label="Pawnky teaser, 40 seconds, with sound"><source src="/pawnky-teaser.mp4" type="video/mp4"></video>
+</main>
+<footer><p>We will never message you first or ask for your wallet’s secret words.</p></footer>
+</body>
+</html>
