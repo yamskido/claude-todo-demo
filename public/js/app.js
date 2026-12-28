@@ -274,3 +274,9 @@ addEventListener('wallet', label);
 const head = $('header'), lift = () => head.classList.toggle('up', scrollY > 8);
 addEventListener('scroll', lift, { passive: true }); lift();
 route();
+$('#copyca').onclick = async (ev) => {
+  const b = ev.currentTarget;
+  try { await navigator.clipboard.writeText($('#ca').textContent); b.textContent = 'Copied'; }
+  catch { getSelection().selectAllChildren($('#ca')); b.textContent = 'Selected'; }
+  setTimeout(() => { b.textContent = 'Copy'; }, 2000);
+};
