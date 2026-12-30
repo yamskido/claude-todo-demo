@@ -272,46 +272,52 @@ export function sellTxs(route, coin, who, amt, min = 0n, has = 0n) {
 }
 const TESTER = '0x00000000000000000000000000000000c0ffee11';
 /** Run transactions on a throwaway copy of Ink. Blocks is a list of lists. */
-export async function simulate(blocks, who, giveWei) {
+export async function simulate(blocks, who, giveWei, at = 'latest') {
   const st = blocks.map((txs, i) => ({
     ...(i === 0 && giveWei ? { stateOverrides: { [who]: { balance: hex(giveWei) } } } : {}),
     calls: txs.map((t) => ({ from: who, ...t })),
   }));
-  const r = await rpc('eth_simulateV1', [{ blockStateCalls: st }, 'latest']);
+  const r = await rpc('eth_simulateV1', [{ blockStateCalls: st }, at]);
   return r.map((b) => b.calls);
 }
 const good = (c) => BigInt(c.status) === 1n;
-/** Buy, wait a block, sell everything. Returns what came back in wei. */
+/** Buy, wait a block, sell everything. A coin is only called unsellable when it fails twice. */
 export async function testSale(route, coin, wei) {
+  const t = await trySale(route, coin, wei);
+  return t.sold ? t : trySale(route, coin, wei);
+}
+/** Every step runs on the same block, so a trade landing midway can't change the amount we hold. */
+async function trySale(route, coin, wei) {
+  const at = hex(await blockNumber());
   const bal = { to: coin, data: enc('balanceOf', [TESTER]) }, give = wei + 10n ** 18n;
-  if (route.kind === 'v2') return testSaleV2(route, coin, wei, bal, give);
+  if (route.kind === 'v2') return testSaleV2(route, coin, wei, bal, give, at);
   const buy = buyTxs(route, coin, TESTER, wei);
-  const [a] = await simulate([[...buy, bal]], TESTER, give);
+  const [a] = await simulate([[...buy, bal]], TESTER, give, at);
   if (!good(a[0])) return { bought: false };
   const got = BigInt(a[a.length - 1].returnData);
   if (!got) return { bought: false };
   const has = await allowed(route, coin, TESTER);
   const mc = { to: '0xca11bde05977b3631167028862be2a173976ca11', data: '0x4d2301cc' + TESTER.slice(2).padStart(64, '0') };
-  const [, s] = await simulate([[...buy], [mc, ...sellTxs(route, coin, TESTER, got, 0n, has), mc]], TESTER, give);
+  const [, s] = await simulate([[...buy], [mc, ...sellTxs(route, coin, TESTER, got, 0n, has), mc]], TESTER, give, at);
   const ok = s.slice(1, -1).every(good);
   return { bought: true, got, sold: ok, back: ok ? BigInt(s[s.length - 1].returnData) - BigInt(s[0].returnData) : 0n };
 }
-async function testSaleV2(route, coin, wei, bal, give) {
+async function testSaleV2(route, coin, wei, bal, give, at) {
   const { pair } = route, res = { to: pair, data: enc('getReserves') }, coin0 = coin < ADDR.weth;
   const pairCoin = { to: coin, data: enc('balanceOf', [pair]) };
   const split = (d) => { const r = dec('getReserves', d); return coin0 ? [r[0], r[1]] : [r[1], r[0]]; };
-  const [rc, rw] = split(await rpc('eth_call', [res, 'latest']));
+  const [rc, rw] = split(await rpc('eth_call', [res, at]));
   const out = v2Out(wei, rw, rc);
   const buy = [{ to: ADDR.weth, value: hex(wei), data: enc('deposit') }, { to: ADDR.weth, data: enc('transfer', [pair, wei]) }, { to: pair, data: enc('swap', [coin0 ? out : 0n, coin0 ? 0n : out, TESTER, '0x']) }];
-  const [a] = await simulate([[...buy, bal]], TESTER, give);
+  const [a] = await simulate([[...buy, bal]], TESTER, give, at);
   if (!a.slice(0, 3).every(good)) return { bought: false };
   const got = BigInt(a[3].returnData);
   const send = { to: coin, data: enc('transfer', [pair, got]) };
-  const [, b] = await simulate([buy, [res, send, pairCoin]], TESTER, give);
+  const [, b] = await simulate([buy, [res, send, pairCoin]], TESTER, give, at);
   if (!good(b[1])) return { bought: true, got, sold: false, back: 0n };
   const [rc2, rw2] = split(b[0].returnData);
   const back = v2Out(BigInt(b[2].returnData) - rc2, rc2, rw2);
-  const [, s] = await simulate([buy, [send, { to: pair, data: enc('swap', [coin0 ? 0n : back, coin0 ? back : 0n, TESTER, '0x']) }]], TESTER, give);
+  const [, s] = await simulate([buy, [send, { to: pair, data: enc('swap', [coin0 ? 0n : back, coin0 ? back : 0n, TESTER, '0x']) }]], TESTER, give, at);
   return { bought: true, got, sold: s.every(good), back: s.every(good) ? back : 0n };
 }
 
