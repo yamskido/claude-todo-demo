@@ -148,19 +148,19 @@ const STEP = [
 function home(mine) {
   main.innerHTML = `<div id="sample"><section class="band front"><div class="in shop">
     <div class="hero"><h1>${'What would your coins really fetch?'.split(' ').map((w, i) => `<span style="animation-delay:${i * 0.07}s">${w}</span>`).join(' ')}</h1><p class="lead">The price on the chart isn’t what you’d get. Paste a coin. We’ll test-sell it on a copy of Ink and print you the honest number.</p>${askForm()}</div>
-    <div class="printer"><div class="slot"></div><div class="roll">${waiting('Warming up the printer')}</div></div></div></section>
+    <div class="printer sign"><i class="ball"></i><i class="ball r"></i><div class="slot"></div><div class="roll">${waiting('Warming up the printer')}</div></div></div></section>
     <section class="band soft"><div class="in card wide"><h2>The report card</h2><p>It lands with the receipt.</p></div></section></div>
     <section class="band"><div class="in"><div class="rv"><h2>On the rail</h2><p>Coins people keep trading on Ink. The tag says what $1,000 of each would really fetch.</p></div><div class="tags" id="tags"></div></div></section>
     <section class="band soft"><div class="in"><h2 class="rv">How we know</h2><div class="steps">${STEP.map(([h, p, g]) => `<div class="rv"><svg viewBox="0 0 80 80" aria-hidden="true">${g}</svg><h3>${h}</h3><p>${p}</p></div>`).join('')}</div></div></section>
-    <section class="band"><div class="in split"><div class="rv"><h2>We warn you before a bad buy</h2><p>Before your wallet opens, we make the same buy on a copy of Ink and sell it straight back. If you’d overpay, lose too much or couldn’t sell at all, you’ll know before your money moves.</p><a class="btn" href="#/practice">Try it with play money</a></div><div class="rv"><div class="guard"><b>This looks like a bad buy</b><p>Your buy is too big for this pool. You’d get 27% fewer coins than the current price suggests.</p></div><p class="tiny">Example warning</p></div></div></section>
-    <section class="band night"><div class="in split"><div class="rv"><h2>Ink, painted live</h2><p>Every disc is a pool. Every trade makes it grow. Leave it open and watch the market move.</p><p class="tally live" id="artnote">Waiting for trades</p><a class="btn light" href="#/window">Open the window</a></div><div class="glass"><canvas id="art" role="img" aria-label="Living artwork made from trades happening on Ink"></canvas></div></div></section>
+    <section class="band"><div class="in split"><div class="rv"><h2>We warn you before a bad buy</h2><p>Before your wallet opens, we make the same buy on a copy of Ink and sell it straight back. If you’d overpay, lose too much or couldn’t sell at all, you’ll know before your money moves.</p><a class="btn" href="#/practice">Try it with play money</a></div><div class="rv demo"><p class="k">$500 of BERT</p><dl><div><dt>The price suggests</dt><dd>2.89M</dd><i></i></div><div><dt>You’d get</dt><dd>2.11M</dd><i class="less"></i></div></dl><div class="guard"><b>This looks like a bad buy</b><p>You’d get 27% fewer coins than the current price suggests.</p></div><p class="tiny">A real test on Ink, 30 December 2026</p></div></div></section>
+    <section class="gallery"><canvas id="art" role="img" aria-label="Living artwork made from trades happening on Ink"></canvas><div class="pane rv"><div><h2>Ink, painted live</h2><p>Every disc is a pool. Every trade makes it grow.</p></div><p class="tally live" id="artnote">Waiting for trades</p><a class="btn light" href="#/window">Open the window</a></div></section>
     <section class="band"><div class="in duo"><a class="rv" href="#/wallet"><h3>Turn out your pockets</h3><p>Paste a wallet. See what it’s worth on paper, what it would fetch, and its life on Ink as a comic strip.</p><span>Check a wallet</span></a><a class="rv" href="#/practice"><h3>Play money, real prices</h3><p>Start each week with $10,000 that isn’t real. Every trade fills at the price you’d truly get, fees and all.</p><span>Open the ledger</span></a></div></section>`;
   wireAsk();
   const w = new Window($('#art')); live(w, () => { $('#artnote').textContent = `${w.trades.toLocaleString('en')} trades and counting`; }, mine);
   K.coinBook().then(async (d) => {
     const skip = /usd|weth|^k?btc|dai|eurc/i, list = d.coins.filter((c) => !skip.test(c.symbol) && c.address !== C.ADDR.weth);
     const n = Math.floor(Date.now() / 864e5); runCheck($('#sample'), list.filter((c) => c.away / c.trades < 0.5)[n % 8].address, false, mine);
-    const show = list.filter((c) => c.away / c.trades < 0.5).slice(0, 10); $('#tags').innerHTML = show.map((c, i) => `<a class="tag" style="animation-delay:${i * 0.05}s" href="#/coin/${c.address}"><b>${e(c.symbol)}</b><strong data-a="${c.address}">…</strong><small>for $1,000</small></a>`).join('');
+    const show = list.filter((c) => c.away / c.trades < 0.5).slice(0, 10); $('#tags').innerHTML = show.map((c, i) => `<div class="hook"><a class="tag" style="animation-delay:${i * 0.07}s" href="#/coin/${c.address}"><b>${e(c.symbol)}</b><strong data-a="${c.address}">…</strong><small>for $1,000</small></a></div>`).join('');
     for (const c of show) {
       if (!mine()) return; let t = 'No offer';
       try { const p = await K.price(c, { quick: true }); if (p.blind) t = 'Can’t say'; else if (p.routes.length) { t = money((await K.worth(p.routes, c.address, [BigInt(Math.floor(1000 / p.spot)) || 1n], p.eth))[0]); } } catch { t = 'Try later'; }
@@ -279,9 +279,16 @@ function windowPage(d, mine) {
 }
 
 // ---------- getting around
+/** Slide the ink drop in the bottom menu to the page you're on. */
+function slideDock() {
+  const d = $('.dock'), on = $('[aria-current]', d); d.classList.toggle('none', !on); if (!on) return;
+  d.style.setProperty('--x', `${on.offsetLeft}px`); d.style.setProperty('--w', `${on.offsetWidth}px`);
+}
+new ResizeObserver(slideDock).observe($('.dock'));
 function route() {
   const me = ++visit, mine = () => me === visit, [, page = '', arg = ''] = location.hash.split('/'), a = C.isAddr(arg) ? arg.toLowerCase() : null;
   $$('nav a').forEach((x) => { const on = x.getAttribute('href') === `#/${page === 'coin' ? '' : page}`; if (on) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
+  slideDock();
   document.title = { wallet: 'Pockets · Pawnky', practice: 'Play money · Pawnky', window: 'The window · Pawnky', coin: 'Coin check · Pawnky' }[page] || 'Pawnky: what your coins would really fetch';
   if (page === 'coin' && a) coinPage(a, mine); else if (page === 'wallet') walletPage(a, mine); else if (page === 'practice') practice(a, mine).catch((x) => toast(plain(x))); else if (page === 'window') windowPage(/^\d{4}-\d\d-\d\d$/.test(arg) ? arg : '', mine); else home(mine);
   reveal(); replay(main, 'enter');
