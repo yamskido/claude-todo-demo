@@ -102,12 +102,17 @@ async function runCheck(sec, address, full, mine) {
 const tradeBox = (r) => `<form class="trade" id="trade"><h3>Swap ${e(r.coin.symbol)} for real</h3>
   <div class="chips" role="group" aria-label="Buy or sell"><button type="button" data-side="buy" aria-pressed="true">Buy with ETH</button><button type="button" data-side="sell" aria-pressed="false">Sell for ETH</button></div>
   <div><label for="amt">ETH to spend</label><input id="amt" inputmode="decimal" autocomplete="off" placeholder="0.01"></div>
-  <p id="quote" role="status">We rehearse your exact swap first. If it would fail, your wallet never opens. The most the price can slip is 1%.</p>
+  <p id="quote" role="status">We rehearse your exact swap first and warn you before a bad buy. If it would fail, your wallet never opens. The most the price can slip is 1%.</p>
   <button class="btn" id="go">${S.me ? 'Rehearse the swap' : 'Connect wallet'}</button></form>`;
+/** Show or clear the bad-buy warning above a buy button. */
+const guard = (btn, v, go) => {
+  btn.parentNode.querySelector('.guard')?.remove(); btn.classList.toggle('risky', v?.level === 'warn'); if (go) btn.textContent = go;
+  if (v && v.level !== 'ok') { const d = document.createElement('div'); d.className = 'guard'; d.setAttribute('role', 'alert'); d.innerHTML = `<b>${e(v.title)}</b><p>${e(v.text)}</p>`; btn.before(d); }
+};
 const parse = (v, dec) => { if (!/^\d*\.?\d*$/.test(v) || !/\d/.test(v)) return 0n; const [a, b = ''] = v.split('.'); return BigInt((a || '0') + b.slice(0, dec).padEnd(dec, '0')); };
 function wireTrade(r) {
   const f = $('#trade'), go = $('#go'), q = $('#quote'); let side = 'buy', plan = null;
-  const reset = () => { plan = null; go.textContent = S.me ? 'Rehearse the swap' : 'Connect wallet'; };
+  const reset = () => { plan = null; guard(go, null, S.me ? 'Rehearse the swap' : 'Connect wallet'); };
   $$('[data-side]', f).forEach((b) => { b.onclick = () => { side = b.dataset.side; $$('[data-side]', f).forEach((x) => x.setAttribute('aria-pressed', x === b)); $('label', f).textContent = side === 'buy' ? 'ETH to spend' : `${r.coin.symbol} to sell`; f.amt.value = ''; q.textContent = ''; reset(); }; });
   f.amt.oninput = reset;
   addEventListener('wallet', () => f.isConnected && reset());
@@ -122,10 +127,14 @@ function wireTrade(r) {
       const amount = parse(f.amt.value.trim(), side === 'buy' ? 18 : r.coin.decimals);
       if (!amount) { replay(f.amt, 'no'); tell(q, 'Type an amount first.'); return; }
       tell(q, 'Rehearsing on a copy of Ink…');
-      plan = { ...await S.prepare(r.coin, r.routes, side, amount), at: Date.now() };
+      const typed = f.amt.value, was = side, next = await S.prepare(r.coin, r.routes, side, amount);
+      const v = side === 'buy' ? await K.buyCheck(next.route, r.coin.address, amount, next.out) : null;
+      if (f.amt.value !== typed || side !== was) { reset(); tell(q, 'You changed the amount. Rehearse it again.'); return; }
+      if (v?.level === 'stop') { reset(); tell(q, ''); guard(go, v); return; }
+      plan = { ...next, at: Date.now() };
       const show = (n) => (side === 'buy' ? `${count(K.units(n, r.coin.decimals))} ${r.coin.symbol}` : `${count(K.units(n, 18))} ETH`);
-      tell(q, `Rehearsal passed. You get about ${show(plan.out)}, never less than ${show(plan.min)}.${plan.txs.length > 1 ? ` Your wallet will ask ${plan.txs.length} times.` : ''}`);
-      go.textContent = 'Swap for real';
+      tell(q, `Rehearsal passed. You get about ${show(plan.out)}, never less than ${show(plan.min)}.${plan.txs.length > 1 ? ` Your wallet will ask ${plan.txs.length} times.` : ''}${v?.level === 'ok' ? ` ${v.text}` : ''}`);
+      guard(go, v, v?.level === 'warn' ? 'Buy anyway' : 'Swap for real');
     } catch (x) { plan = null; reset(); tell(q, plain(x)); } finally { go.disabled = false; }
   };
 }
@@ -143,6 +152,7 @@ function home(mine) {
     <section class="band soft"><div class="in card wide"><h2>The report card</h2><p>It lands with the receipt.</p></div></section></div>
     <section class="band"><div class="in"><div class="rv"><h2>On the rail</h2><p>Coins people keep trading on Ink. The tag says what $1,000 of each would really fetch.</p></div><div class="tags" id="tags"></div></div></section>
     <section class="band soft"><div class="in"><h2 class="rv">How we know</h2><div class="steps">${STEP.map(([h, p, g]) => `<div class="rv"><svg viewBox="0 0 80 80" aria-hidden="true">${g}</svg><h3>${h}</h3><p>${p}</p></div>`).join('')}</div></div></section>
+    <section class="band"><div class="in split"><div class="rv"><h2>We warn you before a bad buy</h2><p>Before your wallet opens, we make the same buy on a copy of Ink and sell it straight back. If you’d overpay, lose too much or couldn’t sell at all, you’ll know before your money moves.</p><a class="btn" href="#/practice">Try it with play money</a></div><div class="rv"><div class="guard"><b>This looks like a bad buy</b><p>Your buy is too big for this pool. You’d get 27% fewer coins than the current price suggests.</p></div><p class="tiny">Example warning</p></div></div></section>
     <section class="band night"><div class="in split"><div class="rv"><h2>Ink, painted live</h2><p>Every disc is a pool. Every trade makes it grow. Leave it open and watch the market move.</p><p class="tally live" id="artnote">Waiting for trades</p><a class="btn light" href="#/window">Open the window</a></div><div class="glass"><canvas id="art" role="img" aria-label="Living artwork made from trades happening on Ink"></canvas></div></div></section>
     <section class="band"><div class="in duo"><a class="rv" href="#/wallet"><h3>Turn out your pockets</h3><p>Paste a wallet. See what it’s worth on paper, what it would fetch, and its life on Ink as a comic strip.</p><span>Check a wallet</span></a><a class="rv" href="#/practice"><h3>Play money, real prices</h3><p>Start each week with $10,000 that isn’t real. Every trade fills at the price you’d truly get, fees and all.</p><span>Open the ledger</span></a></div></section>`;
   wireAsk();
@@ -231,6 +241,9 @@ async function practice(a, mine) {
     const vals = await Promise.all(pos.map((x) => sellValue(coinOf(x)).catch(() => null)));
     if (mine() && book().log.length === b.log.length) paint(vals);
   }
+  let sure = '';
+  const calm = () => { sure = ''; guard($('#play .btn'), null, 'Buy with play money'); };
+  sel.onchange = calm; $('#cash').oninput = calm;
   draw();
   $('#play').onsubmit = async (ev) => {
     ev.preventDefault(); const usd = Number($('#cash').value), c = list.find((x) => x.address === sel.value), btn = $('#play .btn');
@@ -238,8 +251,14 @@ async function practice(a, mine) {
     if (usd > book().cash) { replay($('#cash'), 'no'); tell(fill, `You only have ${money(book().cash)} in play money.`); return; }
     btn.disabled = true; fill.textContent = 'Asking the pools…';
     try {
-      const p = await routesOf(c), q = p.routes.length ? await C.quoteBuys(p.routes, K.wei(usd, p.eth)) : [], got = q.reduce((m, r) => (r.out > m ? r.out : m), 0n);
+      const p = await routesOf(c), q = p.routes.length ? await C.quoteBuys(p.routes, K.wei(usd, p.eth)) : [], top = q.reduce((m, r) => (r.out > (m?.out ?? 0n) ? r : m), null), got = top?.out ?? 0n, key = `${c.address} ${usd}`;
       if (!got) { fill.textContent = 'No pool here would fill that. Try another coin or a smaller amount.'; return; }
+      if (sure !== key) {
+        const v = await K.buyCheck(top.route, c.address, K.wei(usd, p.eth), got); if (!mine()) return;
+        if (Number($('#cash').value) !== usd || sel.value !== c.address) { calm(); fill.textContent = 'You changed the order. Press buy again.'; return; }
+        if (v.level !== 'ok') { sure = v.level === 'warn' ? key : ''; fill.textContent = ''; guard(btn, v, v.level === 'warn' ? 'Buy anyway' : 'Buy with play money'); return; }
+      }
+      calm();
       const b = book(), x = b.pos[c.address]; b.cash -= usd; b.pos[c.address] = { address: c.address, symbol: c.symbol, name: c.name, decimals: c.decimals, supply: String(c.supply), amt: String(BigInt(x?.amt || 0) + got), cost: (x?.cost || 0) + usd };
       b.log.push([Date.now(), 'buy', c.symbol, usd]); keep(b); if (mine()) { fresh = c.address; tell(fill, `Bought ${count(K.units(got, c.decimals))} ${c.symbol} at ${small(usd / K.units(got, c.decimals))} each.`); draw(); }
     } catch (x) { fill.textContent = plain(x); } finally { btn.disabled = false; }
@@ -274,7 +293,7 @@ addEventListener('wallet', label);
 const head = $('header'), lift = () => head.classList.toggle('up', scrollY > 8);
 addEventListener('scroll', lift, { passive: true }); lift();
 route();
-$('#copyca').onclick = async (ev) => {
+if ($('#copyca')) $('#copyca').onclick = async (ev) => {
   const b = ev.currentTarget;
   try { await navigator.clipboard.writeText($('#ca').textContent); b.textContent = 'Copied'; }
   catch { getSelection().selectAllChildren($('#ca')); b.textContent = 'Selected'; }

@@ -37,12 +37,30 @@ export async function price(coin, opts = {}) {
   const probe = [coin.supply / 1000000n, coin.supply / 1000n].map((x) => x || 1n);
   const live = (await C.quoteSells(routes, coin.address, probe)).filter((r) => r.out.some((x) => x > 0n));
   if (!live.length) return { eth: e.usd, latest, born, routes: [], spot: 0, blind: await blindTo(coin, []) };
-  const k = live.some((r) => toUsd(r.out[0], e.usd) > 0.01) ? 0 : 1;
+  const k = live.some((r) => toUsd(r.out[0], e.usd) > 0.01) || !live.some((r) => r.out[1] > 0n) ? 0 : 1;
   const rough = toUsd(best(live, k).out[k], e.usd) / Number(probe[k]);
   const dollar = big(1 / rough) || 1n;
   const [fine] = await worth(live.map((r) => r.route), coin.address, [dollar], e.usd);
   const spot = Math.max(rough, fine / Number(dollar));
   return { eth: e.usd, latest, born, routes: live.map((r) => r.route), spot, blind: await blindTo(coin, live.map((r) => r.route)) };
+}
+
+/** What a buy would cost you, in plain words. `level` is ok, warn or stop. */
+export const BAD_BUY = 0.15;
+export function buyVerdict({ sold, kept, over }) {
+  if (sold === false) return { level: 'stop', title: 'You couldn’t sell this', text: 'We bought it on a copy of Ink and couldn’t sell it back, so we stopped. No money moved.' };
+  const pct = (x) => `${Math.round(x * 100)}%`, why = [];
+  if (over >= BAD_BUY) why.push(`Your buy is too big for this pool. You’d get ${pct(over)} fewer coins than the current price suggests.`);
+  if (sold == null) why.push('We couldn’t finish the sell-back test, so we don’t know if you could sell.');
+  else if (1 - kept >= BAD_BUY) why.push(`Sold straight back, you’d lose ${pct(1 - kept)} of your money.`);
+  return why.length ? { level: 'warn', title: 'This looks like a bad buy', text: why.join(' ') } : { level: 'ok', text: `Sold straight back, you’d keep about ${pct(Math.min(1, kept))}.` };
+}
+/** Buy the exact amount on a copy of Ink, sell it back, and see how far the buy pushes the price. */
+export async function buyCheck(route, coin, spend, got) {
+  const bit = spend / 100n || 1n;
+  const [t, [small]] = await Promise.all([C.testSale(route, coin, spend).catch(() => null), C.quoteBuys([route], bit).catch(() => [])]);
+  const fair = small?.out ? (Number(small.out) * Number(spend)) / Number(bit) : 0;
+  return buyVerdict({ sold: t?.bought ? t.sold : null, kept: t?.sold ? Number(t.back) / Number(spend) : 0, over: fair ? Math.max(0, 1 - Number(got) / fair) : 0 });
 }
 
 async function launcher(coin, born) {
